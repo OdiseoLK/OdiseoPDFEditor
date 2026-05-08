@@ -1,0 +1,2680 @@
+﻿<!--
+  Odiseo — Editor PDF
+  Copyright © 2025 developerlk23@gmail.com
+  Todos los derechos reservados.
+
+  Este software es propiedad intelectual de su autor.
+  Queda prohibida su copia, distribución, modificación o uso
+  sin autorización expresa y por escrito del titular.
+  Cualquier uso no autorizado puede constituir una infracción
+  de los derechos de autor aplicables.
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Odiseo — Editor PDF</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<style>
+:root {
+  --bg: #111827;
+  --bg2: #1f2937;
+  --bg3: #374151;
+  --border: #374151;
+  --border2: #4b5563;
+  --text: #f9fafb;
+  --text2: #d1d5db;
+  --text3: #9ca3af;
+  --accent: #6d28d9;
+  --accent-hi: #7c3aed;
+  --accent-lo: rgba(109, 40, 217, .15);
+  --danger: #dc2626;
+  --success: #16a34a;
+  --tw: 220px;
+  --th: 52px;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.app  { display: flex; flex-direction: column; height: 100vh; }
+.body { display: flex; flex: 1; overflow: hidden; }
+
+/* anuncio */
+.ann-bar {
+  background: linear-gradient(90deg, var(--accent), var(--accent-hi));
+  color: #fff;
+  font-size: 15px;
+  font-family: 'Inter', system-ui, sans-serif;
+  text-align: center;
+  padding: 10px 16px;
+  letter-spacing: .01em;
+  flex-shrink: 0;
+}
+.ann-bar a {
+  color: #e9d5ff;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(255, 255, 255, .4);
+  padding-bottom: 1px;
+  transition: color .15s;
+}
+.ann-bar a:hover { color: #fff; border-color: #fff; }
+
+/* toolbar */
+.toolbar {
+  height: var(--th);
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 17px;
+  margin-right: 8px;
+  letter-spacing: -.5px;
+  flex-shrink: 0;
+}
+.brand span { color: var(--accent-hi); }
+
+.tsep {
+  width: 1px;
+  height: 24px;
+  background: var(--border2);
+  margin: 0 5px;
+  flex-shrink: 0;
+}
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  font-size: 12px;
+  font-family: inherit;
+  font-weight: 500;
+  transition: all .15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn:hover         { background: var(--bg3); color: var(--text); }
+.btn.active        { background: var(--accent-lo); border-color: var(--accent-hi); color: var(--accent-hi); }
+.btn.primary       { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-hi); }
+.btn.icon          { padding: 6px; min-width: 32px; }
+.btn:disabled      { opacity: .35; cursor: not-allowed; }
+.btn svg           { width: 16px; height: 16px; flex-shrink: 0; }
+
+.tcolor {
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  cursor: pointer;
+}
+
+.tnum {
+  width: 50px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text);
+  font-size: 12px;
+  font-family: 'JetBrains Mono', monospace;
+  text-align: center;
+  outline: none;
+}
+.tnum:focus { border-color: var(--accent-hi); }
+
+.tsel {
+  padding: 4px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text);
+  font-size: 12px;
+  font-family: inherit;
+  outline: none;
+  cursor: pointer;
+}
+
+.tlbl     { font-size: 10px; color: var(--text3); font-family: 'JetBrains Mono', monospace; }
+.zoom-val { font-size: 12px; color: var(--text2); font-family: 'JetBrains Mono', monospace; min-width: 42px; text-align: center; }
+
+/* sidebar */
+.sidebar {
+  width: var(--tw);
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sb-head {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.sb-title {
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text3);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+
+.sb-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pthumb {
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+}
+
+.pthumb-img {
+  width: 100%;
+  position: relative;
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background: #fff;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+.pthumb:hover .pthumb-img  { border-color: var(--border2); }
+.pthumb.cur   .pthumb-img  { border-color: var(--accent-hi); box-shadow: 0 0 0 2px var(--accent-hi); }
+
+.pthumb canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.pthumb-stub {
+  width: 100%;
+  padding-bottom: 141%;
+  height: 0;
+  background: var(--bg3);
+  position: relative;
+  display: block;
+}
+.pthumb-stub::after {
+  content: '…';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text3);
+}
+
+.tinfo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding-bottom: 2px;
+}
+
+.tnum2 {
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text3);
+  background: var(--bg3);
+  padding: 2px 9px;
+  border-radius: 10px;
+  letter-spacing: .05em;
+}
+.pthumb.cur .tnum2 { background: var(--accent-lo); color: var(--accent-hi); }
+
+.tbts {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity .15s;
+  z-index: 2;
+}
+.pthumb:hover .tbts { opacity: 1; }
+
+.tbtn {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: none;
+  background: rgba(0, 0, 0, .55);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  backdrop-filter: blur(4px);
+}
+.tbtn:hover  { background: rgba(0, 0, 0, .8); }
+.tbtn svg    { width: 11px; height: 11px; }
+
+.tannot {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 1px 5px;
+  border-radius: 8px;
+  z-index: 2;
+}
+
+/* editor principal */
+.editor {
+  flex: 1;
+  overflow: auto;
+  background: #525659;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px;
+  gap: 16px;
+  position: relative;
+}
+
+.page-wrap {
+  position: relative;
+  display: inline-block;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, .55);
+  flex-shrink: 0;
+}
+
+#pdfCanvas   { display: block; }
+#annotCanvas { position: absolute; top: 0; left: 0; }
+
+/* texto sobre el PDF */
+.ann-text {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: move;
+  user-select: none;
+  z-index: 10;
+}
+.ann-text textarea {
+  background: transparent;
+  border: 1.5px dashed rgba(109, 40, 217, .5);
+  outline: none;
+  resize: none;
+  min-width: 70px;
+  min-height: 24px;
+  padding: 3px 5px;
+  line-height: 1.4;
+  cursor: text;
+  border-radius: 2px;
+}
+.ann-text textarea:focus { border-color: var(--accent-hi); border-style: solid; }
+
+.ann-del {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--danger);
+  color: #fff;
+  cursor: pointer;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity .15s;
+  z-index: 5;
+  line-height: 1;
+}
+.ann-text:hover .ann-del { opacity: 1; }
+
+.ann-resize {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 10px;
+  height: 10px;
+  cursor: se-resize;
+  border-right: 2px solid var(--accent-hi);
+  border-bottom: 2px solid var(--accent-hi);
+  opacity: 0;
+  transition: opacity .15s;
+}
+.ann-text:hover .ann-resize { opacity: .7; }
+
+/* imágenes pegadas */
+.ann-img {
+  position: absolute;
+  cursor: move;
+  border: 2px solid transparent;
+  z-index: 8;
+}
+.ann-img:hover         { border-color: var(--accent-hi); }
+.ann-img img           { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
+.ann-img .ann-del      { opacity: 0; }
+.ann-img:hover .ann-del { opacity: 1; }
+.ann-img .img-resize {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  width: 12px;
+  height: 12px;
+  cursor: se-resize;
+  background: var(--accent-hi);
+  border-radius: 2px;
+  opacity: 0;
+}
+.ann-img:hover .img-resize { opacity: 1; }
+
+/* pantalla de inicio */
+.nodoc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  padding: 24px;
+}
+
+.dropzone {
+  border: 2px dashed var(--border2);
+  border-radius: 18px;
+  padding: 72px 96px;
+  cursor: pointer;
+  transition: all .25s;
+  max-width: 640px;
+  width: 100%;
+}
+.dropzone:hover,
+.dropzone.drag {
+  border-color: var(--accent-hi);
+  background: var(--accent-lo);
+  transform: scale(1.01);
+}
+.dropzone h2 { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
+.dropzone p  { color: var(--text3); font-size: 15px; margin-bottom: 24px; }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 24px;
+  max-width: 640px;
+}
+.chip {
+  padding: 7px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border2);
+  font-size: 14px;
+  color: var(--text3);
+}
+
+/* barra de estado */
+.statusbar {
+  height: 36px;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+  position: relative;
+}
+.statusbar .right { margin-left: auto; font-size: 12px; }
+.statusbar .st-privacy {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--text3);
+  opacity: .8;
+  white-space: nowrap;
+  pointer-events: none;
+  letter-spacing: .01em;
+}
+
+/* notificaciones toast */
+.toasts {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  color: var(--text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+  animation: su .3s;
+  max-width: 340px;
+}
+.toast.ok  { border-color: var(--success); }
+.toast.err { border-color: var(--danger); }
+.toast.hi  { border-color: var(--accent-hi); }
+
+@keyframes su {
+  from { transform: translateY(16px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+/* pantalla de carga */
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(0, 0, 0, .8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.spin {
+  width: 38px;
+  height: 38px;
+  border: 3px solid var(--border2);
+  border-top-color: var(--accent-hi);
+  border-radius: 50%;
+  animation: rot .8s linear infinite;
+}
+@keyframes rot { to { transform: rotate(360deg); } }
+.loading p { color: var(--text2); font-size: 14px; }
+
+/* modales */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: rgba(0, 0, 0, .75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, .6);
+  min-width: 320px;
+}
+.modal h3  { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+.modal-row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+
+.sig-wrap {
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+  cursor: crosshair;
+}
+
+.dl-input {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border2);
+  background: var(--bg3);
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color .15s;
+}
+.dl-input:focus { border-color: var(--accent-hi); }
+.dl-hint        { font-size: 11px; color: var(--text3); margin-top: 6px; }
+
+/* scrollbar */
+::-webkit-scrollbar       { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+@media (max-width: 768px) {
+  :root { --tw: 150px; --th: 46px; }
+}
+
+/* selección múltiple */
+#selOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 25;
+  display: none;
+  cursor: default;
+}
+.sel-rect {
+  position: absolute;
+  border: 1.5px dashed var(--accent-hi);
+  background: rgba(109, 40, 217, .08);
+  pointer-events: none;
+  z-index: 30;
+  border-radius: 2px;
+}
+.ann-sel {
+  outline: 2px solid var(--accent-hi) !important;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* barra flotante de selección */
+.float-bar {
+  position: fixed;
+  z-index: 600;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 3px 5px;
+  display: flex;
+  gap: 2px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .6);
+  align-items: center;
+}
+
+.fbtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-family: inherit;
+  font-weight: 700;
+  padding: 0;
+  transition: background .12s;
+  flex-shrink: 0;
+}
+.fbtn:hover        { background: var(--bg3); color: var(--text); }
+.fbtn.del          { color: #f87171; }
+.fbtn.del:hover    { background: #dc2626; color: #fff; }
+.fbtn svg          { width: 14px; height: 14px; flex-shrink: 0; }
+
+.fb-sep { width: 1px; height: 20px; background: var(--border2); margin: 0 2px; flex-shrink: 0; }
+.fb-cnt { font-size: 10px; color: var(--text3); padding: 0 4px; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+/* panel de propiedades de texto */
+.text-panel {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: 5px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.tp-group { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
+.tp-sep   { width: 1px; height: 26px; background: var(--border2); flex-shrink: 0; }
+.tp-hint  { font-size: 11px; color: var(--text3); margin-left: auto; white-space: nowrap; }
+
+.qcolor {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: all .12s;
+  display: inline-block;
+}
+.qcolor:hover { transform: scale(1.18); }
+.qcolor.sel   { border-color: var(--accent-hi) !important; box-shadow: 0 0 0 1px var(--accent-hi); }
+
+.btn.danger {
+  background: rgba(220, 38, 38, .12);
+  border-color: rgba(220, 38, 38, .4);
+  color: #f87171;
+}
+.btn.danger:hover    { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
+
+.dragging-over { outline: 2px dashed var(--accent-hi) !important; outline-offset: -2px; }
+.hidden        { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- barra de anuncio -->
+  <div class="ann-bar">
+    ✉️ &nbsp;Favor de hacerme sus recomendaciones a este correo:&nbsp;
+    <a href="mailto:Developerlk23@gmail.com">Developerlk23@gmail.com</a>
+  </div>
+
+  <!-- barra de herramientas -->
+  <div class="toolbar">
+    <span class="brand">Odiseo<span>·</span></span>
+    <div class="tsep"></div>
+
+    <!-- archivo -->
+    <button class="btn" id="btnOpen" title="Abrir PDF (Ctrl+O)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 2h10l4 4v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><polyline points="14,2 14,8 20,8"/></svg>Abrir
+    </button>
+    <button class="btn" id="btnMerge" title="Unir más PDFs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h16M9 6l-5 6 5 6M15 6l5 6-5 6"/></svg>Unir
+    </button>
+    <button class="btn" id="btnSplit" disabled title="Dividir en páginas individuales">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M4 9l8-6 8 6M4 15l8 6 8-6"/></svg>Dividir
+    </button>
+    <button class="btn" id="btnCompress" disabled title="Comprimir PDF (reduce tamaño)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/><line x1="8" y1="19" x2="16" y2="19"/></svg>Comprimir
+    </button>
+    <div class="tsep"></div>
+
+    <!-- historial -->
+    <button class="btn icon" id="btnUndo" disabled title="Deshacer (Ctrl+Z)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,14 4,9 9,4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+    </button>
+    <button class="btn icon" id="btnRedo" disabled title="Rehacer (Ctrl+Y)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15,14 20,9 15,4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+    </button>
+    <div class="tsep"></div>
+
+    <!-- herramientas -->
+    <button class="btn icon active" data-tool="select" title="Seleccionar (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3l14 9-7 1-4 7z"/></svg></button>
+    <button class="btn icon" data-tool="text" title="Texto (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4,7 4,4 20,4 20,7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg></button>
+    <button class="btn icon" data-tool="ink" title="Dibujar (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg></button>
+    <button class="btn icon" data-tool="highlight" title="Resaltar (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="8" rx="1"/><line x1="7" y1="16" x2="7" y2="20"/><line x1="17" y1="16" x2="17" y2="20"/></svg></button>
+    <button class="btn icon" data-tool="rect" title="Rectángulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/></svg></button>
+    <button class="btn icon" data-tool="oval" title="Óvalo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="12" rx="10" ry="6"/></svg></button>
+    <button class="btn icon" data-tool="line" title="Línea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="19" x2="19" y2="5"/></svg></button>
+    <button class="btn icon" data-tool="arrow" title="Flecha (A)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="19,5 13,5 19,11"/></svg></button>
+    <button class="btn icon" data-tool="image" title="Insertar imagen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></button>
+    <button class="btn icon" data-tool="signature" title="Firma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17c3-3 5-5 8-5s5 3 8 3"/><path d="M3 12l4-4 3 3 4-5 4 4"/></svg></button>
+    <button class="btn icon" data-tool="eraser" title="Borrar anotaciones (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 20H7L3 16l9-9 8 8-1.5 1.5M6.5 17.5l10-10"/></svg></button>
+    <div class="tsep"></div>
+
+    <!-- opciones de herramienta -->
+    <div id="optColor" style="display:none;flex-direction:column;gap:2px">
+      <div class="tlbl">Color</div>
+      <input type="color" class="tcolor" id="toolColor" value="#ef4444"/>
+    </div>
+    <div id="optStroke" style="display:none;flex-direction:column;gap:2px;margin-left:4px">
+      <div class="tlbl">Grosor</div>
+      <input type="number" class="tnum" id="toolStroke" value="3" min="1" max="30"/>
+    </div>
+    <div id="optFill" style="display:none;flex-direction:column;gap:2px;margin-left:4px">
+      <div class="tlbl">Relleno</div>
+      <div style="display:flex;align-items:center;gap:4px">
+        <input type="color" class="tcolor" id="toolFill" value="#ffffff"/>
+        <label style="display:flex;align-items:center;gap:3px;cursor:pointer">
+          <input type="checkbox" id="toolFillNone" checked style="accent-color:var(--accent-hi);cursor:pointer"/>
+          <span class="tlbl">Ninguno</span>
+        </label>
+      </div>
+    </div>
+    <div id="optFont" style="display:none;gap:6px;align-items:flex-end">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <div class="tlbl">Tamaño</div>
+        <input type="number" class="tnum" id="toolFontSize" value="16" min="6" max="96"/>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <div class="tlbl">Fuente</div>
+        <select class="tsel" id="toolFontFamily">
+          <option value="Arial">Arial</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Courier New">Courier New</option>
+          <option value="Verdana">Verdana</option>
+          <option value="Georgia">Georgia</option>
+        </select>
+      </div>
+    </div>
+    <div class="tsep"></div>
+
+    <!-- zoom -->
+    <button class="btn icon" id="btnZoomOut" title="Alejar (-)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+    <span class="zoom-val" id="zoomVal">100%</span>
+    <button class="btn icon" id="btnZoomIn" title="Acercar (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+    <button class="btn" id="btnZoomReset">1:1</button>
+    <div class="tsep"></div>
+
+    <button class="btn icon" id="btnClearPage" title="Borrar todas las anotaciones de esta página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+    <div class="tsep"></div>
+    <button class="btn icon" id="btnWatermark" disabled title="Marca de agua (aplicada al exportar)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></button>
+    <button class="btn icon" id="btnPageNum" disabled title="Numeración de páginas (aplicada al exportar)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 12h6M9 16h6M9 8h2" stroke-linecap="round"/></svg></button>
+    <button class="btn icon" id="btnExportPng" disabled title="Exportar página actual como PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21,15 16,10 5,21"/></svg></button>
+
+    <div style="flex:1"></div>
+    <button class="btn primary" id="btnDownload" disabled title="Descargar PDF (Ctrl+S)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Descargar PDF
+    </button>
+  </div>
+
+  <!-- panel de propiedades de texto -->
+  <div id="textPanel" class="text-panel hidden">
+    <div class="tp-group">
+      <div class="tlbl">Fuente</div>
+      <select class="tsel" id="tpFont" style="min-width:145px">
+        <option value="Arial">Arial</option>
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Courier New">Courier New</option>
+        <option value="Verdana">Verdana</option>
+        <option value="Georgia">Georgia</option>
+      </select>
+    </div>
+    <div class="tp-group">
+      <div class="tlbl">Tamaño</div>
+      <input type="number" class="tnum" id="tpSize" value="16" min="6" max="96" style="width:58px"/>
+    </div>
+    <div class="tp-sep"></div>
+    <div class="tp-group">
+      <div class="tlbl">Color del texto</div>
+      <div style="display:flex;align-items:center;gap:5px">
+        <input type="color" class="tcolor" id="tpColor" value="#111111" title="Color libre"/>
+        <button class="qcolor" data-qc="#111111" style="background:#111111" title="Negro"></button>
+        <button class="qcolor" data-qc="#dc2626" style="background:#dc2626" title="Rojo"></button>
+        <button class="qcolor" data-qc="#2563eb" style="background:#2563eb" title="Azul"></button>
+        <button class="qcolor" data-qc="#16a34a" style="background:#16a34a" title="Verde"></button>
+        <button class="qcolor" data-qc="#6b7280" style="background:#6b7280" title="Gris"></button>
+        <button class="qcolor" data-qc="#ffffff" style="background:#fff;border-color:#6b7280" title="Blanco"></button>
+      </div>
+    </div>
+    <div class="tp-sep"></div>
+    <button class="btn danger" id="tpDelete" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+      Eliminar texto
+    </button>
+    <span class="tp-hint">Clic en el PDF para colocar · Arrastra para mover · Clic en texto para editar propiedades</span>
+  </div>
+
+  <div class="body">
+    <!-- panel lateral -->
+    <div class="sidebar">
+      <div class="sb-head">
+        <span class="sb-title" id="sbTitle">Páginas (0)</span>
+        <button class="btn icon" id="btnAddMore" title="Agregar PDF">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <div class="sb-list" id="sbList"></div>
+    </div>
+
+    <!-- área de edición -->
+    <div class="editor" id="editorArea">
+      <!-- pantalla de inicio -->
+      <div class="nodoc" id="landing">
+        <div class="dropzone" id="dropzone">
+          <div style="font-size:60px;margin-bottom:16px;filter:drop-shadow(0 4px 12px rgba(109,40,217,.4))">📄</div>
+          <h2>Suelta tu PDF aquí</h2>
+          <p>o haz clic para seleccionar · admite varios archivos a la vez</p>
+          <button class="btn primary" style="margin:0 auto;padding:10px 28px;font-size:14px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px"><path d="M5 2h10l4 4v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><polyline points="14,2 14,8 20,8"/></svg>
+            Seleccionar PDF
+          </button>
+          <p style="margin-top:18px;font-size:14px;color:var(--text3)">Arrastra uno o varios archivos · máx. tamaño limitado por el navegador</p>
+        </div>
+        <div class="chips">
+          <span class="chip">Texto</span><span class="chip">Dibujo</span><span class="chip">Resaltar</span>
+          <span class="chip">Imágenes</span><span class="chip">Firma</span><span class="chip">Rotar</span>
+          <span class="chip">Eliminar páginas</span><span class="chip">Reordenar</span>
+          <span class="chip">Unir PDFs</span><span class="chip">Dividir</span><span class="chip">Descargar</span>
+        </div>
+      </div>
+
+      <!-- área del canvas -->
+      <div id="pageWrap" class="page-wrap hidden">
+        <canvas id="pdfCanvas"></canvas>
+        <canvas id="annotCanvas" style="position:absolute;top:0;left:0"></canvas>
+        <div id="selOverlay" style="display:none;cursor:default"></div>
+        <div id="selRect" class="sel-rect" style="display:none"></div>
+        <!-- overlays de texto e imagen (JS) -->
+      </div>
+    </div>
+  </div>
+
+  <!-- barra de estado -->
+  <div class="statusbar">
+    <span id="stPages">0 páginas</span>
+    <span id="stAnn">0 anotaciones</span>
+    <span id="stZoom">100%</span>
+    <span id="stSize" style="color:var(--text3)"></span>
+    <span class="st-privacy">🔒 Sin servidor · todo se procesa en tu navegador · sin límites de uso · tus archivos nunca se suben a ningún lugar</span>
+    <span class="right">V·sel &nbsp;T·texto &nbsp;P·dibujar &nbsp;H·resaltar &nbsp;A·flecha &nbsp;E·borrar &nbsp;Ctrl+A·todo &nbsp;Ctrl+Z·deshacer</span>
+  </div>
+</div>
+
+<!-- Modal: nombre de descarga -->
+<div id="modalDownload" class="modal-bg hidden">
+  <div class="modal" style="min-width:380px">
+    <h3>Guardar PDF como…</h3>
+    <input type="text" id="dlName" class="dl-input" placeholder="nombre-del-archivo.pdf"/>
+    <p class="dl-hint">Puedes usar el nombre original o escribir uno nuevo. Se añadirá .pdf automáticamente.</p>
+    <div class="modal-row" style="margin-top:20px">
+      <button class="btn" id="btnDlCancel">Cancelar</button>
+      <button class="btn primary" id="btnDlConfirm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: calidad de compresión -->
+<div id="modalCompress" class="modal-bg hidden">
+  <div class="modal" style="min-width:320px">
+    <h3>Comprimir PDF</h3>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div>
+        <div class="tlbl" style="margin-bottom:6px">Calidad JPEG: <span id="compQualVal">72</span>%</div>
+        <input type="range" id="compQual" min="1" max="99" value="72" style="width:100%;accent-color:var(--accent-hi);cursor:pointer"/>
+      </div>
+      <p style="font-size:11px;color:var(--text3)">Valores bajos = menor tamaño pero menor calidad de imagen. Recomendado: 60–80%.</p>
+    </div>
+    <div class="modal-row" style="margin-top:20px">
+      <button class="btn" id="btnCompCancel">Cancelar</button>
+      <button class="btn primary" id="btnCompStart">Comprimir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: marca de agua -->
+<div id="modalWatermark" class="modal-bg hidden">
+  <div class="modal" style="min-width:380px">
+    <h3>Marca de agua</h3>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div>
+        <div class="tlbl" style="margin-bottom:4px">Texto</div>
+        <input type="text" id="wmText" class="dl-input" placeholder="Ej: CONFIDENCIAL" value="CONFIDENCIAL"/>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div><div class="tlbl" style="margin-bottom:4px">Tamaño (pt)</div><input type="number" class="tnum" id="wmSize" value="48" min="10" max="200" style="width:70px"/></div>
+        <div><div class="tlbl" style="margin-bottom:4px">Ángulo (°)</div><input type="number" class="tnum" id="wmAngle" value="45" min="-180" max="180" style="width:70px"/></div>
+        <div><div class="tlbl" style="margin-bottom:4px">Opacidad (%)</div><input type="number" class="tnum" id="wmOpacity" value="40" min="1" max="100" style="width:70px"/></div>
+        <div><div class="tlbl" style="margin-bottom:4px">Color</div><input type="color" class="tcolor" id="wmColor" value="#6b7280"/></div>
+      </div>
+    </div>
+    <div class="modal-row" style="margin-top:20px">
+      <button class="btn" id="btnWmClear">Quitar marca</button>
+      <button class="btn" id="btnWmCancel">Cancelar</button>
+      <button class="btn primary" id="btnWmApply">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: numeración de páginas -->
+<div id="modalPageNum" class="modal-bg hidden">
+  <div class="modal" style="min-width:340px">
+    <h3>Numeración de páginas</h3>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div>
+        <div class="tlbl" style="margin-bottom:4px">Posición</div>
+        <select class="tsel" id="pnPos" style="width:100%">
+          <option value="bottom-center">Centro inferior</option>
+          <option value="bottom-right">Derecha inferior</option>
+          <option value="bottom-left">Izquierda inferior</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <div><div class="tlbl" style="margin-bottom:4px">Tamaño (pt)</div><input type="number" class="tnum" id="pnSize" value="11" min="6" max="36" style="width:70px"/></div>
+        <div><div class="tlbl" style="margin-bottom:4px">Número inicial</div><input type="number" class="tnum" id="pnStart" value="1" min="0" max="9999" style="width:70px"/></div>
+        <div><div class="tlbl" style="margin-bottom:4px">Color</div><input type="color" class="tcolor" id="pnColor" value="#374151"/></div>
+      </div>
+    </div>
+    <div class="modal-row" style="margin-top:20px">
+      <button class="btn" id="btnPnClear">Quitar números</button>
+      <button class="btn" id="btnPnCancel">Cancelar</button>
+      <button class="btn primary" id="btnPnApply">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- modales -->
+<div id="modalSig" class="modal-bg hidden">
+  <div class="modal">
+    <h3>Firma digital</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Dibuja tu firma en el área blanca</p>
+    <div class="sig-wrap"><canvas id="sigCanvas" width="440" height="180" style="width:100%;display:block"></canvas></div>
+    <div class="modal-row">
+      <button class="btn" id="btnSigClear">Limpiar</button>
+      <button class="btn" id="btnSigCancel">Cancelar</button>
+      <button class="btn primary" id="btnSigSave">Insertar firma</button>
+    </div>
+  </div>
+</div>
+
+<!-- barra flotante de selección -->
+<div id="floatBar" class="float-bar" style="display:none">
+  <span class="fb-cnt" id="fbCount"></span>
+  <button class="fbtn" id="fbCopy" title="Copiar (Ctrl+C)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+  <button class="fbtn" id="fbDup" title="Duplicar (Ctrl+D)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M3 17V5a2 2 0 0 1 2-2h12"/></svg></button>
+  <button class="fbtn" id="fbCut" title="Cortar (Ctrl+X)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></button>
+  <div class="fb-sep"></div>
+  <button class="fbtn" id="fbFront" title="Traer al frente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="13" height="13" rx="1"/><path d="M8 8V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg></button>
+  <button class="fbtn" id="fbBack" title="Enviar al fondo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="13" height="13" rx="1"/><path d="M3 16V5a2 2 0 0 1 2-2h11"/></svg></button>
+  <div class="fb-sep"></div>
+  <input type="color" id="fbColorPick" value="#000000" style="width:22px;height:22px;padding:1px;border:1px solid var(--border2);border-radius:4px;cursor:pointer;background:transparent;flex-shrink:0" title="Color"/>
+  <span id="fbFontWrap" style="display:none">
+    <button class="fbtn" id="fbEdit" title="Editar texto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button>
+  </span>
+  <div class="fb-sep"></div>
+  <button class="fbtn del" id="fbDelete" title="Eliminar (Del)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+</div>
+
+<div class="loading hidden" id="loadingEl">
+  <div class="spin"></div>
+  <p id="loadingMsg">Procesando…</p>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<input type="file" id="fileInput" accept="application/pdf" multiple class="hidden"/>
+<input type="file" id="imgInput" accept="image/*" class="hidden"/>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
+
+// estado
+let sources     = new Map();   // id → {id, name, size, bytes, pdfjsDoc}
+let pages       = [];          // [{id, sourceId, pageIndex, rotation}]
+let annotations = new Map();   // pageId → ann[]
+let history     = new Map();   // pageId → {past:[], future:[]}
+let currentPageId = null;
+let tool        = 'select';
+let zoom        = 1.0;
+let isDrawing   = false;
+let drawStart   = null;
+let inkPoints   = [];
+let nextId      = 0;
+let sigPending     = false;
+let focusedTextAnn = null;
+let dragSrcIdx     = null;
+let selectedIds    = new Set();
+let clipboard      = [];
+let watermarkCfg   = null;
+let pageNumCfg     = null;
+let pageHistory    = [];
+let pageFuture     = [];
+
+const toolColor     = () => $('toolColor').value || '#ef4444';
+const toolFillColor = () => $('toolFillNone').checked ? null : ($('toolFill').value || '#ffffff');
+const toolStroke    = () => parseFloat($('toolStroke').value) || 3;
+const toolFontSize  = () => parseInt($('toolFontSize').value) || 16;
+const toolFontFam   = () => $('tpFont').value || 'Arial';
+const uid = () => `a${Date.now()}_${nextId++}`;
+
+const fontCSS = {
+  'Arial':           'Arial, Helvetica, sans-serif',
+  'Times New Roman': '"Times New Roman", Times, serif',
+  'Courier New':     '"Courier New", Courier, monospace',
+  'Verdana':         'Verdana, Geneva, sans-serif',
+  'Georgia':         'Georgia, "Times New Roman", serif',
+  sans:  'Arial, Helvetica, sans-serif',
+  serif: '"Times New Roman", Times, serif',
+  mono:  '"Courier New", Courier, monospace',
+};
+const fontCompat  = { sans:'Arial', serif:'Times New Roman', mono:'Courier New' };
+const fontDefault = 'Arial';
+
+// helpers del DOM
+const $ = id => document.getElementById(id);
+const q = s  => document.querySelector(s);
+const qq= s  => [...document.querySelectorAll(s)];
+
+function toast(msg, type='hi', dur=3500){
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(()=>el.remove(), dur);
+}
+
+function showLoad(msg='Procesando…'){$('loadingEl').classList.remove('hidden');$('loadingMsg').textContent=msg}
+function hideLoad(){$('loadingEl').classList.add('hidden')}
+
+function getAnns(pid){ if(!annotations.has(pid)) annotations.set(pid,[]); return annotations.get(pid); }
+function setAnns(pid, arr){ annotations.set(pid, arr); }
+const currentPage = () => pages.find(p=>p.id===currentPageId) || null;
+const currentSource = () => { const p=currentPage(); return p ? sources.get(p.sourceId) : null; };
+const currentAnns = () => getAnns(currentPageId || '_none');
+
+// historial de cambios
+function getHist(pid){ if(!history.has(pid)) history.set(pid,{past:[],future:[]}); return history.get(pid); }
+
+function pushHist(pid){
+  const h = getHist(pid);
+  const snap = JSON.parse(JSON.stringify(getAnns(pid)));
+  h.past.push(snap);
+  if(h.past.length > 50) h.past.shift();
+  h.future = [];
+  updateHistBtns();
+}
+
+function pushPageHist(){
+  const pagesSnap = JSON.parse(JSON.stringify(pages));
+  const annotSnap = {};
+  for(const [pid, anns] of annotations) annotSnap[pid] = JSON.parse(JSON.stringify(anns));
+  pageHistory.push({pagesSnap, currentPid: currentPageId, annotSnap});
+  if(pageHistory.length > 30) pageHistory.shift();
+  pageFuture = [];
+  updateHistBtns();
+}
+
+function _restorePageSnap(snap){
+  pages = snap.pagesSnap;
+  annotations = new Map(Object.entries(snap.annotSnap).map(([k,v])=>[k,v]));
+  const target = snap.currentPid;
+  if(pages.find(p=>p.id===target)) openPage(target);
+  else if(pages.length) openPage(pages[0].id);
+  else { currentPageId=null; $('landing').classList.remove('hidden'); $('pageWrap').classList.add('hidden'); updateUI(); }
+}
+
+function _curPageSnap(){
+  const pagesSnap = JSON.parse(JSON.stringify(pages));
+  const annotSnap = {};
+  for(const [pid, anns] of annotations) annotSnap[pid] = JSON.parse(JSON.stringify(anns));
+  return {pagesSnap, currentPid: currentPageId, annotSnap};
+}
+
+function doUndo(){
+  if(pageHistory.length){
+    const snap = pageHistory.pop();
+    pageFuture.unshift(_curPageSnap());
+    _restorePageSnap(snap);
+    toast('↩ Deshacer (página)');
+    updateHistBtns(); return;
+  }
+  if(!currentPageId) return;
+  const h = getHist(currentPageId);
+  if(!h.past.length) return;
+  h.future.unshift(JSON.parse(JSON.stringify(getAnns(currentPageId))));
+  setAnns(currentPageId, h.past.pop());
+  renderOverlays(); redrawAnnotCanvas(); refreshSidebar(); updateHistBtns();
+  toast('↩ Deshacer');
+}
+
+function doRedo(){
+  if(pageFuture.length){
+    const snap = pageFuture.shift();
+    pageHistory.push(_curPageSnap());
+    _restorePageSnap(snap);
+    toast('↪ Rehacer (página)');
+    updateHistBtns(); return;
+  }
+  if(!currentPageId) return;
+  const h = getHist(currentPageId);
+  if(!h.future.length) return;
+  h.past.push(JSON.parse(JSON.stringify(getAnns(currentPageId))));
+  setAnns(currentPageId, h.future.shift());
+  renderOverlays(); redrawAnnotCanvas(); refreshSidebar(); updateHistBtns();
+  toast('↪ Rehacer');
+}
+
+function updateHistBtns(){
+  const pid = currentPageId;
+  const annCanUndo = pid && getHist(pid).past.length > 0;
+  const annCanRedo = pid && getHist(pid).future.length > 0;
+  $('btnUndo').disabled = !pageHistory.length && !annCanUndo;
+  $('btnRedo').disabled = !pageFuture.length  && !annCanRedo;
+}
+
+// carga de PDF
+async function loadPdf(file){
+  const bytes = await file.arrayBuffer();
+  const buf = new Uint8Array(bytes);
+  const pdfjsDoc = await pdfjsLib.getDocument({data: buf.slice(0)}).promise;
+  const id = `src_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  sources.set(id, {id, name: file.name, size: file.size, bytes: buf, pdfjsDoc});
+  const newPages = [];
+  for(let i=0;i<pdfjsDoc.numPages;i++)
+    newPages.push({id:`pg_${Date.now()}_${nextId++}`, sourceId:id, pageIndex:i, rotation:0});
+  pages = [...pages, ...newPages];
+  return newPages;
+}
+
+async function handleFiles(files){
+  const pdfs = [...files].filter(f=>f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'));
+  if(!pdfs.length){toast('No se encontraron PDFs','err');return;}
+  showLoad(`Cargando ${pdfs.length} archivo${pdfs.length>1?'s':''}…`);
+  try{
+    let first = null;
+    for(const f of pdfs){
+      const isDup=[...sources.values()].some(s=>s.name===f.name&&s.size===f.size);
+      if(isDup){toast(`Ya cargado: ${f.name}`,'hi');continue;}
+      const newPs = await loadPdf(f);
+      if(!first) first = newPs[0];
+      toast(`✓ ${f.name} · ${newPs.length} pág.`,'ok');
+    }
+    if(first && !currentPageId) await openPage(first.id);
+    else { refreshSidebar(); updateUI(); }
+  }catch(e){console.error(e);toast('Error: '+e.message,'err');}
+  finally{ hideLoad(); }
+}
+
+// renderizado
+let renderTask = null;
+
+async function openPage(pid){
+  currentPageId = pid;
+  selectedIds.clear();
+  $('landing').classList.add('hidden');
+  $('pageWrap').classList.remove('hidden');
+  await renderPdfPage();
+  setupAnnotCanvas();
+  redrawAnnotCanvas();
+  renderOverlays();
+  refreshSidebar();
+  updateHistBtns();
+  updateStatus();
+}
+
+async function renderPdfPage(){
+  const page = currentPage();
+  if(!page) return;
+  const src = sources.get(page.sourceId);
+  if(!src) return;
+  const pdfPage = await src.pdfjsDoc.getPage(page.pageIndex+1);
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  const area = $('editorArea');
+  const maxW = (area.clientWidth - 52) * dpr;
+  const bvp = pdfPage.getViewport({scale:1, rotation:page.rotation||0});
+  const scale = Math.min(maxW/bvp.width, 3*dpr) * zoom;
+  const vp = pdfPage.getViewport({scale, rotation:page.rotation||0});
+  const canvas = $('pdfCanvas');
+  canvas.width = vp.width; canvas.height = vp.height;
+  canvas.style.width = (vp.width/dpr)+'px'; canvas.style.height = (vp.height/dpr)+'px';
+  const ctx = canvas.getContext('2d');
+  if(renderTask) { try{renderTask.cancel()}catch{} }
+  renderTask = pdfPage.render({canvasContext:ctx, viewport:vp});
+  await renderTask.promise;
+}
+
+function setupAnnotCanvas(){
+  const pdf = $('pdfCanvas'), ac = $('annotCanvas');
+  ac.width=pdf.width; ac.height=pdf.height;
+  ac.style.width=pdf.style.width; ac.style.height=pdf.style.height;
+}
+
+// dibujo sobre el canvas
+function getPos(e){
+  const ac = $('annotCanvas');
+  const r = ac.getBoundingClientRect();
+  const src = e.touches ? e.touches[0] : e;
+  return {x:(src.clientX-r.left)/r.width, y:(src.clientY-r.top)/r.height};
+}
+
+$('annotCanvas').addEventListener('mousedown', onMouseDown);
+$('annotCanvas').addEventListener('mousemove', onMouseMove);
+$('annotCanvas').addEventListener('mouseup', onMouseUp);
+$('annotCanvas').addEventListener('mouseleave', e=>{ if(isDrawing) onMouseUp(e); });
+$('annotCanvas').addEventListener('touchstart', e=>{e.preventDefault();onMouseDown(e)},{passive:false});
+$('annotCanvas').addEventListener('touchmove',  e=>{e.preventDefault();onMouseMove(e)},{passive:false});
+$('annotCanvas').addEventListener('touchend',   e=>{e.preventDefault();onMouseUp(e)},{passive:false});
+
+function hitTest(ann, pos){
+  const T=0.025;
+  switch(ann.type){
+    case 'highlight':case 'rect':case 'oval':
+      return pos.x>=ann.x1-T && pos.x<=ann.x2+T && pos.y>=ann.y1-T && pos.y<=ann.y2+T;
+    case 'arrow':
+    case 'line':{
+      const dx=ann.x2-ann.x1,dy=ann.y2-ann.y1,len2=dx*dx+dy*dy;
+      if(len2<1e-6) return Math.hypot(pos.x-ann.x1,pos.y-ann.y1)<T;
+      const t=Math.max(0,Math.min(1,((pos.x-ann.x1)*dx+(pos.y-ann.y1)*dy)/len2));
+      return Math.hypot(pos.x-ann.x1-t*dx,pos.y-ann.y1-t*dy)<T;
+    }
+    case 'ink':
+      return (ann.points||[]).some((p,i)=>{
+        if(!i) return false;
+        const a=ann.points[i-1],b=p,dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy;
+        if(len2<1e-6) return Math.hypot(pos.x-a.x,pos.y-a.y)<T;
+        const t=Math.max(0,Math.min(1,((pos.x-a.x)*dx+(pos.y-a.y)*dy)/len2));
+        return Math.hypot(pos.x-a.x-t*dx,pos.y-a.y-t*dy)<T;
+      });
+    default: return false;
+  }
+}
+
+function drawArrowhead(ctx, x1, y1, x2, y2, sw){
+  const angle = Math.atan2(y2-y1, x2-x1);
+  const len = Math.max(10, sw*4);
+  const wing = 25*Math.PI/180;
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2+len*Math.cos(angle+Math.PI+wing), y2+len*Math.sin(angle+Math.PI+wing));
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2+len*Math.cos(angle+Math.PI-wing), y2+len*Math.sin(angle+Math.PI-wing));
+  ctx.stroke();
+}
+
+function onMouseDown(e){
+  if(!currentPageId) return;
+  const pos = getPos(e);
+  if(tool==='text'){
+    pushHist(currentPageId);
+    addAnn({type:'text',id:uid(),x:pos.x,y:pos.y,text:'',
+      fontSize:toolFontSize(),fontFamily:toolFontFam(),color:toolColor()});
+    return;
+  }
+  if(tool==='signature'){openSigModal(pos);return;}
+  if(tool==='image'){$('imgInput').click();return;}
+  if(tool==='select') return;
+  if(tool==='eraser'){
+    const anns=currentAnns();
+    for(let i=anns.length-1;i>=0;i--){
+      const a=anns[i];
+      if(a.type==='text'||a.type==='image'||a.type==='signature') continue;
+      if(hitTest(a,pos)){deleteAnn(a.id);return;}
+    }
+    return;
+  }
+  isDrawing=true; drawStart=pos;
+  if(tool==='ink') inkPoints=[pos];
+}
+
+function onMouseMove(e){
+  if(!isDrawing||!drawStart) return;
+  const pos=getPos(e);
+  if(tool==='ink'){
+    inkPoints.push(pos);
+    const ac=$('annotCanvas'), ctx=ac.getContext('2d');
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    ctx.clearRect(0,0,ac.width,ac.height);
+    drawAllAnns(ctx,ac.width,ac.height,dpr);
+    ctx.save();ctx.strokeStyle=toolColor();ctx.lineWidth=(toolStroke()||2)*dpr;ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(inkPoints[0].x*ac.width,inkPoints[0].y*ac.height);
+    inkPoints.slice(1).forEach(p=>ctx.lineTo(p.x*ac.width,p.y*ac.height));
+    ctx.stroke();ctx.restore();
+  } else {
+    const ac=$('annotCanvas'), ctx=ac.getContext('2d');
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    ctx.clearRect(0,0,ac.width,ac.height);
+    drawAllAnns(ctx,ac.width,ac.height,dpr);
+    drawPreview(ctx,ac.width,ac.height,drawStart,pos,dpr);
+  }
+}
+
+function onMouseUp(e){
+  if(!isDrawing||!drawStart){isDrawing=false;return;}
+  isDrawing=false;
+  const pos=getPos(e);
+  let ann=null;
+  const c=toolColor(), sw=toolStroke();
+  if(tool==='ink'){
+    const pts=[...inkPoints,pos];
+    if(pts.length>1) ann={type:'ink',id:uid(),points:pts,color:c,strokeWidth:sw};
+    inkPoints=[];
+  } else {
+    const x1=Math.min(drawStart.x,pos.x),x2=Math.max(drawStart.x,pos.x);
+    const y1=Math.min(drawStart.y,pos.y),y2=Math.max(drawStart.y,pos.y);
+    const tiny = Math.abs(x2-x1)<0.005 && Math.abs(y2-y1)<0.005;
+    if(!tiny){
+      if(tool==='highlight') ann={type:'highlight',id:uid(),x1,y1,x2,y2,color:c};
+      if(tool==='rect')      ann={type:'rect',id:uid(),x1,y1,x2,y2,color:c,strokeWidth:sw,fillColor:toolFillColor()};
+      if(tool==='oval')      ann={type:'oval',id:uid(),x1,y1,x2,y2,color:c,strokeWidth:sw,fillColor:toolFillColor()};
+      if(tool==='line')      ann={type:'line',id:uid(),x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y,color:c,strokeWidth:sw};
+      if(tool==='arrow')     ann={type:'arrow',id:uid(),x1:drawStart.x,y1:drawStart.y,x2:pos.x,y2:pos.y,color:c,strokeWidth:sw};
+    }
+  }
+  if(ann){ pushHist(currentPageId); addAnn(ann); }
+  drawStart=null;
+  redrawAnnotCanvas(); updateStatus();
+}
+
+function drawPreview(ctx,w,h,start,pos,dpr=1){
+  const c=toolColor(), sw=(toolStroke()||2)*dpr;
+  ctx.save(); ctx.strokeStyle=c; ctx.lineWidth=sw; ctx.lineCap='round'; ctx.lineJoin='round';
+  const x1=start.x*w, y1=start.y*h, x2=pos.x*w, y2=pos.y*h;
+  switch(tool){
+    case 'highlight': ctx.globalAlpha=.35; ctx.fillStyle=c; ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)); break;
+    case 'rect':{
+      const fc=$('toolFillNone').checked?null:$('toolFill').value;
+      if(fc){ctx.globalAlpha=.6;ctx.fillStyle=fc;ctx.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1));ctx.globalAlpha=1;}
+      ctx.strokeRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1)); break;}
+    case 'oval':{
+      const fc=$('toolFillNone').checked?null:$('toolFill').value;
+      const cx=(x1+x2)/2,cy=(y1+y2)/2,rx=Math.abs(x2-x1)/2,ry=Math.abs(y2-y1)/2;
+      ctx.beginPath();ctx.ellipse(cx,cy,Math.max(1,rx),Math.max(1,ry),0,0,2*Math.PI);
+      if(fc){ctx.globalAlpha=.6;ctx.fillStyle=fc;ctx.fill();ctx.globalAlpha=1;}
+      ctx.stroke(); break;}
+    case 'line':  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke(); break;
+    case 'arrow': ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();drawArrowhead(ctx,x1,y1,x2,y2,sw); break;
+  }
+  ctx.restore();
+}
+
+function drawAllAnns(ctx, w, h, dpr=1){
+  for(const ann of currentAnns()){
+    if(ann.type==='text'||ann.type==='image'||ann.type==='signature') continue;
+    drawAnnToCtx(ctx, ann, w, h, dpr);
+  }
+}
+
+function drawAnnToCtx(ctx, ann, w, h, dpr=1){
+  ctx.save(); ctx.lineCap='round'; ctx.lineJoin='round';
+  switch(ann.type){
+    case 'highlight':
+      ctx.globalAlpha=.35; ctx.fillStyle=ann.color||'#fbbf24';
+      ctx.fillRect(ann.x1*w, ann.y1*h, (ann.x2-ann.x1)*w, (ann.y2-ann.y1)*h); break;
+    case 'ink':
+      if(ann.points?.length>1){
+        ctx.strokeStyle=ann.color; ctx.lineWidth=(ann.strokeWidth||2)*dpr;
+        ctx.beginPath(); ctx.moveTo(ann.points[0].x*w, ann.points[0].y*h);
+        ann.points.slice(1).forEach(p=>ctx.lineTo(p.x*w,p.y*h)); ctx.stroke();} break;
+    case 'rect':
+      ctx.strokeStyle=ann.color; ctx.lineWidth=(ann.strokeWidth||2)*dpr;
+      if(ann.fillColor){ctx.fillStyle=ann.fillColor;ctx.fillRect(ann.x1*w,ann.y1*h,(ann.x2-ann.x1)*w,(ann.y2-ann.y1)*h);}
+      ctx.strokeRect(ann.x1*w, ann.y1*h, (ann.x2-ann.x1)*w, (ann.y2-ann.y1)*h); break;
+    case 'oval':{
+      ctx.strokeStyle=ann.color; ctx.lineWidth=(ann.strokeWidth||2)*dpr;
+      const cx=(ann.x1+ann.x2)/2*w, cy=(ann.y1+ann.y2)/2*h;
+      const rx=Math.abs(ann.x2-ann.x1)/2*w, ry=Math.abs(ann.y2-ann.y1)/2*h;
+      ctx.beginPath(); ctx.ellipse(cx,cy,Math.max(1,rx),Math.max(1,ry),0,0,2*Math.PI);
+      if(ann.fillColor){ctx.fillStyle=ann.fillColor;ctx.fill();}
+      ctx.stroke(); break;}
+    case 'line':
+      ctx.strokeStyle=ann.color; ctx.lineWidth=(ann.strokeWidth||2)*dpr;
+      ctx.beginPath(); ctx.moveTo(ann.x1*w,ann.y1*h); ctx.lineTo(ann.x2*w,ann.y2*h); ctx.stroke(); break;
+    case 'arrow':{
+      ctx.strokeStyle=ann.color; ctx.lineWidth=(ann.strokeWidth||2)*dpr;
+      ctx.beginPath(); ctx.moveTo(ann.x1*w,ann.y1*h); ctx.lineTo(ann.x2*w,ann.y2*h); ctx.stroke();
+      drawArrowhead(ctx,ann.x1*w,ann.y1*h,ann.x2*w,ann.y2*h,(ann.strokeWidth||2)*dpr); break;}
+  }
+  ctx.restore();
+}
+
+function redrawAnnotCanvas(){
+  const ac=$('annotCanvas');
+  if(!ac) return;
+  const ctx=ac.getContext('2d'), dpr=Math.min(window.devicePixelRatio||1,2);
+  ctx.clearRect(0,0,ac.width,ac.height);
+  drawAllAnns(ctx,ac.width,ac.height,dpr);
+  drawSelectionHighlights(ctx,ac.width,ac.height,dpr);
+}
+
+// gestión de anotaciones
+function addAnn(ann){
+  if(!currentPageId) return;
+  getAnns(currentPageId).push(ann);
+  if(ann.type==='text') renderTextOverlay(ann);
+  if(ann.type==='image'||ann.type==='signature') renderImageOverlay(ann);
+  updateStatus();
+}
+
+function deleteAnn(annId){
+  if(!currentPageId) return;
+  const list = getAnns(currentPageId);
+  const idx = list.findIndex(a=>a.id===annId);
+  if(idx===-1) return;
+  pushHist(currentPageId);
+  list.splice(idx,1);
+  const el = $('pageWrap').querySelector(`[data-ann="${annId}"]`);
+  if(el) el.remove();
+  redrawAnnotCanvas();
+  updateStatus();
+}
+
+// anotaciones de texto
+function renderOverlays(){
+  // eliminar overlays existentes
+  $('pageWrap').querySelectorAll('.ann-text,.ann-img').forEach(el=>el.remove());
+  if(!currentPageId) return;
+  for(const ann of currentAnns()){
+    if(ann.type==='text') renderTextOverlay(ann);
+    if(ann.type==='image'||ann.type==='signature') renderImageOverlay(ann);
+  }
+}
+
+function renderTextOverlay(ann, focus=false){
+  const pw = $('pageWrap');
+  const cw = parseInt($('pdfCanvas').style.width);
+  const ch = parseInt($('pdfCanvas').style.height);
+
+  const div = document.createElement('div');
+  div.className='ann-text'; div.dataset.ann=ann.id;
+  div.style.left = (ann.x*cw)+'px';
+  div.style.top  = (ann.y*ch)+'px';
+
+  const ta = document.createElement('textarea');
+  ta.value = ann.text; ta.rows=1; ta.placeholder='Escribe aquí…';
+  ta.style.fontSize   = (ann.fontSize||16)+'px';
+  ta.style.color      = ann.color||'#111111';
+  ta.style.fontFamily = fontCSS[ann.fontFamily||'Arial']||fontCSS['Arial'];
+  ta.style.width      = (ann.width||160)+'px';
+  const autoH=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';};
+  ta.addEventListener('input',()=>{ann.text=ta.value;autoH();});
+  ta.addEventListener('focus',()=>{
+    autoH();
+    focusedTextAnn = ann;
+    const fc = fontCompat[ann.fontFamily]||ann.fontFamily||'Arial';
+    $('tpFont').value          = fc;
+    $('tpSize').value          = ann.fontSize||16;
+    $('tpColor').value         = ann.color||'#111111';
+    $('toolColor').value       = ann.color||'#111111';
+    $('toolFontSize').value    = ann.fontSize||16;
+    $('toolFontFamily').value  = fc;
+    updateQColors(ann.color||'#111111');
+    $('tpDelete').disabled = false;
+    updateTextPanel();
+  });
+  ta.addEventListener('blur',()=>{
+    setTimeout(()=>{
+      if(document.activeElement&&document.activeElement.closest('#textPanel')) return;
+      if(focusedTextAnn?.id===ann.id){ focusedTextAnn=null; $('tpDelete').disabled=true; }
+      updateToolOptions();
+      updateTextPanel();
+    },120);
+  });
+  autoH();
+
+  const del = document.createElement('button');
+  del.className='ann-del'; del.textContent='×'; del.title='Eliminar';
+  del.addEventListener('click',e=>{e.stopPropagation();deleteAnn(ann.id);});
+
+  const rh = document.createElement('div');
+  rh.className='ann-resize'; rh.title='Arrastrar para cambiar tamaño';
+  let rDrag=false,rStartY=0,rStartSize=0;
+  rh.addEventListener('mousedown',e=>{
+    e.stopPropagation();e.preventDefault();
+    rDrag=true;rStartY=e.clientY;rStartSize=ann.fontSize||16;
+    const onM=ev=>{if(!rDrag)return;const ns=Math.max(6,Math.min(96,Math.round(rStartSize+(ev.clientY-rStartY)/2)));ann.fontSize=ns;ta.style.fontSize=ns+'px';autoH();};
+    const onU=()=>{rDrag=false;document.removeEventListener('mousemove',onM);document.removeEventListener('mouseup',onU);};
+    document.addEventListener('mousemove',onM);document.addEventListener('mouseup',onU);
+  });
+
+  // arrastrar para mover
+  let drag=false,didDrag=false,ox=0,oy=0,sx=0,sy=0;
+  div.addEventListener('mousedown',e=>{
+    if(e.target===ta||e.target===del||e.target===rh) return;
+    drag=true; didDrag=false; ox=ann.x*cw; oy=ann.y*ch; sx=e.clientX; sy=e.clientY; e.preventDefault();
+    const onM=ev=>{if(!drag)return; didDrag=true;
+      ann.x=Math.max(0,Math.min(1,(ox+ev.clientX-sx)/cw));
+      ann.y=Math.max(0,Math.min(1,(oy+ev.clientY-sy)/ch));
+      div.style.left=(ann.x*cw)+'px';div.style.top=(ann.y*ch)+'px';};
+    const onU=()=>{drag=false;document.removeEventListener('mousemove',onM);document.removeEventListener('mouseup',onU);
+      if(!didDrag) ta.focus();
+    };
+    document.addEventListener('mousemove',onM);document.addEventListener('mouseup',onU);
+  });
+
+  div.appendChild(ta); div.appendChild(del); div.appendChild(rh);
+  pw.appendChild(div);
+  if(focus||!ann.text) setTimeout(()=>{autoH();ta.focus();},30);
+}
+
+// imágenes insertadas
+function renderImageOverlay(ann){
+  const pw = $('pageWrap');
+  const cw = parseInt($('pdfCanvas').style.width)||500;
+  const ch = parseInt($('pdfCanvas').style.height)||700;
+
+  const div = document.createElement('div');
+  div.className='ann-img'; div.dataset.ann=ann.id;
+  div.style.left   = (ann.x*cw)+'px';
+  div.style.top    = (ann.y*ch)+'px';
+  div.style.width  = (ann.w*cw)+'px';
+  div.style.height = (ann.h*ch)+'px';
+
+  const img = document.createElement('img');
+  img.src = ann.dataUrl; img.alt=''; img.draggable=false;
+  div.appendChild(img);
+
+  const del=document.createElement('button');
+  del.className='ann-del'; del.textContent='×';
+  del.addEventListener('click',e=>{e.stopPropagation();deleteAnn(ann.id);});
+  div.appendChild(del);
+
+  const rzh = document.createElement('div');
+  rzh.className='img-resize';
+  rzh.addEventListener('mousedown',e=>{
+    e.stopPropagation();e.preventDefault();
+    const sx=e.clientX,sy=e.clientY,ow=ann.w,oh=ann.h;
+    const onM=ev=>{
+      ann.w=Math.max(0.05,ow+(ev.clientX-sx)/cw);
+      ann.h=Math.max(0.05,oh+(ev.clientY-sy)/ch);
+      div.style.width=(ann.w*cw)+'px';div.style.height=(ann.h*ch)+'px';
+    };
+    const onU=()=>{document.removeEventListener('mousemove',onM);document.removeEventListener('mouseup',onU);};
+    document.addEventListener('mousemove',onM);document.addEventListener('mouseup',onU);
+  });
+  div.appendChild(rzh);
+
+  // arrastrar
+  div.addEventListener('mousedown',e=>{
+    if(e.target===del||e.target===rzh||e.target===img&&e.target!==div) return;
+    e.preventDefault();
+    const sx=e.clientX,sy=e.clientY,ox2=ann.x*cw,oy2=ann.y*ch;
+    const onM=ev=>{
+      ann.x=Math.max(0,Math.min(0.95,(ox2+ev.clientX-sx)/cw));
+      ann.y=Math.max(0,Math.min(0.95,(oy2+ev.clientY-sy)/ch));
+      div.style.left=(ann.x*cw)+'px';div.style.top=(ann.y*ch)+'px';
+    };
+    const onU=()=>{document.removeEventListener('mousemove',onM);document.removeEventListener('mouseup',onU);};
+    document.addEventListener('mousemove',onM);document.addEventListener('mouseup',onU);
+  });
+
+  pw.appendChild(div);
+}
+
+// cola de miniaturas
+const _thumbQ=[];let _thumbBusy=false;
+async function _runThumbQ(){
+  if(_thumbBusy)return;_thumbBusy=true;
+  while(_thumbQ.length){
+    const j=_thumbQ.shift();
+    const stubEl=$(j.stubId);
+    if(!stubEl) continue;
+    await renderThumb(j.page,j.src,j.stubId).catch(()=>{});
+  }
+  _thumbBusy=false;
+}
+function queueThumb(page,src,stubId){_thumbQ.push({page,src,stubId});_runThumbQ();}
+let thumbObserver=null;
+
+// panel lateral
+function refreshSidebar(){
+  $('sbTitle').textContent = `Páginas (${pages.length})`;
+  const list = $('sbList');
+  // Desconectar observer anterior y vaciar la cola
+  if(thumbObserver){thumbObserver.disconnect();thumbObserver=null;}
+  _thumbQ.length=0;
+  list.innerHTML='';
+  // Observer de carga diferida: solo renderiza miniaturas visibles en el panel
+  const obs=new IntersectionObserver((entries)=>{
+    entries.forEach(entry=>{
+      if(!entry.isIntersecting) return;
+      obs.unobserve(entry.target);
+      const stub=entry.target;
+      const page=pages[parseInt(stub.dataset.pageIdx)];
+      const src=sources.get(stub.dataset.srcId);
+      if(page&&src) queueThumb(page,src,stub.id);
+    });
+  },{root:list,rootMargin:'300px 0px',threshold:0});
+  thumbObserver=obs;
+  pages.forEach((page, idx)=>{
+    const src = sources.get(page.sourceId);
+    const annCount = getAnns(page.id).length;
+    const div = document.createElement('div');
+    div.className = 'pthumb' + (page.id===currentPageId?' cur':'');
+    div.dataset.pid = page.id;
+    div.draggable = true;
+    div.innerHTML = `
+      <div class="pthumb-img">
+        <div class="pthumb-stub" id="stub_${page.id}" data-page-idx="${idx}" data-src-id="${page.sourceId}"></div>
+        ${annCount>0?`<div class="tannot">${annCount}</div>`:''}
+        <div class="tbts">
+          <button class="tbtn" data-rot="${page.id}" title="Rotar 90°">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.8 1 6.5 2.5L21 8" stroke-linecap="round"/><path d="M21 3v5h-5" stroke-linecap="round"/></svg>
+          </button>
+          <button class="tbtn" data-del="${page.id}" title="Eliminar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tinfo"><span class="tnum2">${idx+1}</span></div>`;
+    div.addEventListener('click', e=>{
+      if(e.target.closest('[data-rot]')||e.target.closest('[data-del]')) return;
+      openPage(page.id);
+    });
+    div.querySelector('[data-rot]')?.addEventListener('click', e=>{
+      e.stopPropagation(); rotatePage(page.id);
+    });
+    div.querySelector('[data-del]')?.addEventListener('click', e=>{
+      e.stopPropagation(); deletePage(page.id);
+    });
+    // arrastrar para reordenar
+    div.addEventListener('dragstart', ()=>{ dragSrcIdx=idx; });
+    div.addEventListener('dragover', e=>{ e.preventDefault(); div.classList.add('dragging-over'); });
+    div.addEventListener('dragleave', ()=>div.classList.remove('dragging-over'));
+    div.addEventListener('dragend', ()=>{ dragSrcIdx=null; list.querySelectorAll('.dragging-over').forEach(el=>el.classList.remove('dragging-over')); });
+    div.addEventListener('drop', e=>{
+      e.preventDefault(); div.classList.remove('dragging-over');
+      if(dragSrcIdx!==null && dragSrcIdx!==idx) reorderPages(dragSrcIdx, idx);
+      dragSrcIdx=null;
+    });
+    list.appendChild(div);
+    obs.observe(div.querySelector('.pthumb-stub'));
+  });
+  updateUI();
+}
+
+async function renderThumb(page, src, stubId){
+  if(!src?.pdfjsDoc) return;
+  try{
+    const pdfPage = await src.pdfjsDoc.getPage(page.pageIndex+1);
+    const vp = pdfPage.getViewport({scale:0.25, rotation:page.rotation||0});
+    const canvas = document.createElement('canvas');
+    canvas.width=vp.width; canvas.height=vp.height;
+    const ctx=canvas.getContext('2d');
+    await pdfPage.render({canvasContext:ctx, viewport:vp}).promise;
+    // dibujar anotaciones
+    drawAllAnnsFor(ctx, page.id, vp.width, vp.height, 1);
+    const stub = $(stubId);
+    if(stub) stub.replaceWith(canvas);
+  }catch{}
+}
+
+function drawAllAnnsFor(ctx, pageId, w, h, dpr){
+  for(const ann of getAnns(pageId)){
+    if(ann.type==='text'||ann.type==='image'||ann.type==='signature') continue;
+    drawAnnToCtx(ctx, ann, w, h, dpr);
+  }
+}
+
+// operaciones de página
+function rotatePage(pid){
+  pushPageHist();
+  const p = pages.find(p=>p.id===pid);
+  if(!p) return;
+  p.rotation = ((p.rotation||0)+90)%360;
+  if(pid===currentPageId){ renderPdfPage().then(()=>{setupAnnotCanvas();redrawAnnotCanvas();}); }
+  refreshSidebar();
+}
+
+function deletePage(pid){
+  pushPageHist();
+  const idx = pages.findIndex(p=>p.id===pid);
+  if(idx===-1) return;
+  pages.splice(idx,1);
+  annotations.delete(pid);
+  if(pid===currentPageId){
+    const next = pages[idx] || pages[idx-1] || null;
+    if(next) openPage(next.id);
+    else { currentPageId=null; $('landing').classList.remove('hidden'); $('pageWrap').classList.add('hidden'); updateUI(); }
+  }
+  refreshSidebar();
+}
+
+function reorderPages(fromIdx, toIdx){
+  if(fromIdx===toIdx||fromIdx<0||toIdx<0) return;
+  pushPageHist();
+  const item = pages.splice(fromIdx,1)[0];
+  pages.splice(toIdx,0,item);
+  refreshSidebar();
+}
+
+// firma
+let sigPos = null;
+let sigDrawing = false;
+let sigHasContent = false;
+
+function openSigModal(pos){
+  sigPos = pos;
+  $('modalSig').classList.remove('hidden');
+  const canvas = $('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  sigHasContent = false;
+  ctx.strokeStyle='#1f2937'; ctx.lineWidth=2.5; ctx.lineCap='round'; ctx.lineJoin='round';
+}
+
+function sigGetPos(e){
+  const canvas=$('sigCanvas'), r=canvas.getBoundingClientRect();
+  const src=e.touches?e.touches[0]:e;
+  return {x:(src.clientX-r.left)*(canvas.width/r.width), y:(src.clientY-r.top)*(canvas.height/r.height)};
+}
+
+$('sigCanvas').addEventListener('mousedown', e=>{
+  e.preventDefault(); sigDrawing=true; sigHasContent=true;
+  const ctx=$('sigCanvas').getContext('2d');
+  const pos=sigGetPos(e);
+  ctx.beginPath(); ctx.moveTo(pos.x,pos.y);
+});
+$('sigCanvas').addEventListener('mousemove', e=>{
+  if(!sigDrawing) return;
+  const ctx=$('sigCanvas').getContext('2d');
+  const pos=sigGetPos(e);
+  ctx.lineTo(pos.x,pos.y); ctx.stroke();
+});
+$('sigCanvas').addEventListener('mouseup', ()=>sigDrawing=false);
+$('sigCanvas').addEventListener('mouseleave', ()=>sigDrawing=false);
+
+$('sigCanvas').addEventListener('touchstart', e=>{e.preventDefault();sigDrawing=true;sigHasContent=true;const ctx=$('sigCanvas').getContext('2d');const pos=sigGetPos(e);ctx.beginPath();ctx.moveTo(pos.x,pos.y);},{passive:false});
+$('sigCanvas').addEventListener('touchmove', e=>{if(!sigDrawing)return;e.preventDefault();const ctx=$('sigCanvas').getContext('2d');const pos=sigGetPos(e);ctx.lineTo(pos.x,pos.y);ctx.stroke();},{passive:false});
+$('sigCanvas').addEventListener('touchend', ()=>sigDrawing=false);
+
+$('btnSigClear').addEventListener('click',()=>{
+  const canvas=$('sigCanvas');
+  canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+  sigHasContent=false;
+});
+$('btnSigCancel').addEventListener('click',()=>$('modalSig').classList.add('hidden'));
+$('btnSigSave').addEventListener('click',()=>{
+  if(!sigHasContent||!sigPos||!currentPageId){$('modalSig').classList.add('hidden');return;}
+  const dataUrl=$('sigCanvas').toDataURL('image/png');
+  pushHist(currentPageId);
+  addAnn({type:'signature',id:uid(),x:sigPos.x,y:sigPos.y,w:0.28,h:0.1,dataUrl});
+  $('modalSig').classList.add('hidden');
+  toast('Firma insertada','ok');
+});
+
+// inserción de imágenes
+$('imgInput').addEventListener('change', e=>{
+  const file=e.target.files[0]; if(!file||!currentPageId) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    pushHist(currentPageId);
+    addAnn({type:'image',id:uid(),x:0.1,y:0.1,w:0.3,h:0.2,dataUrl:reader.result});
+    toast('Imagen insertada','ok');
+  };
+  reader.readAsDataURL(file);
+  e.target.value='';
+});
+
+// exportar PDF
+function hexToRgb(hex){
+  const r=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex||'#000000');
+  return r?{r:parseInt(r[1],16)/255,g:parseInt(r[2],16)/255,b:parseInt(r[3],16)/255}:{r:0,g:0,b:0};
+}
+
+function dataUrlToBytes(dataUrl){
+  const b64=dataUrl.split(',')[1];
+  const bin=atob(b64);
+  const arr=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return arr;
+}
+
+async function exportPdf(pageList, filename){
+  const out = await PDFDocument.create();
+  const hv = await out.embedFont(StandardFonts.Helvetica);
+  const tr = await out.embedFont(StandardFonts.TimesRoman);
+  const co = await out.embedFont(StandardFonts.Courier);
+  const fonts = {
+    'Arial':hv,'Verdana':hv,sans:hv,
+    'Times New Roman':tr,'Georgia':tr,serif:tr,
+    'Courier New':co,mono:co,
+  };
+  const cache = new Map();
+  const getDoc = async id=>{
+    if(cache.has(id)) return cache.get(id);
+    const src=sources.get(id);
+    const doc=await PDFDocument.load(src.bytes.slice(0));
+    cache.set(id,doc); return doc;
+  };
+  for(let pi=0;pi<pageList.length;pi++){
+    const page = pageList[pi];
+    const srcDoc = await getDoc(page.sourceId);
+    const [copied] = await out.copyPages(srcDoc,[page.pageIndex]);
+    if(page.rotation) copied.setRotation(degrees((copied.getRotation().angle+page.rotation)%360));
+    const {width:pw,height:ph} = copied.getSize();
+    const anns = getAnns(page.id);
+    for(const ann of anns){
+      try{ await drawAnnToPdf(ann,copied,pw,ph,fonts,out); }catch(e){console.warn(e);}
+    }
+    const outPage = out.addPage(copied);
+    // Marca de agua
+    if(watermarkCfg){
+      const {r,g,b}=hexToRgb(watermarkCfg.color||'#6b7280');
+      const tw=hv.widthOfTextAtSize(watermarkCfg.text,watermarkCfg.size);
+      outPage.drawText(watermarkCfg.text,{
+        x:pw/2-tw/2, y:ph/2-watermarkCfg.size/2,
+        size:watermarkCfg.size, font:hv,
+        color:rgb(r,g,b), opacity:watermarkCfg.opacity,
+        rotate:degrees(watermarkCfg.angle)
+      });
+    }
+    // Numeración
+    if(pageNumCfg){
+      const {r,g,b}=hexToRgb(pageNumCfg.color||'#374151');
+      const label=String((pageNumCfg.start||1)+pi);
+      const fs=pageNumCfg.size||11;
+      const tw=hv.widthOfTextAtSize(label,fs);
+      const margin=18;
+      const positions={'bottom-center':pw/2-tw/2,'bottom-right':pw-tw-margin,'bottom-left':margin};
+      const px=positions[pageNumCfg.position]??pw/2-tw/2;
+      outPage.drawText(label,{x:px,y:margin,size:fs,font:hv,color:rgb(r,g,b)});
+    }
+  }
+  const bytes = await out.save();
+  download(bytes, filename);
+}
+
+async function drawAnnToPdf(ann, page, pw, ph, fonts, doc){
+  const {r,g,b}=hexToRgb(ann.color||'#000000');
+  const col=rgb(r,g,b);
+  const font=fonts[ann.fontFamily||'Arial']||fonts['Arial']||fonts.sans;
+  switch(ann.type){
+    case 'text':
+      if(!ann.text?.trim()) return;
+      ann.text.split('\n').forEach((line,i)=>{
+        if(!line.trim()) return;
+        try{ page.drawText(line,{x:ann.x*pw, y:ph-ann.y*ph-(ann.fontSize||16)*(i+1), size:ann.fontSize||16, font, color:col}); }catch{}
+      }); break;
+    case 'highlight':
+      page.drawRectangle({x:ann.x1*pw, y:ph-ann.y2*ph, width:(ann.x2-ann.x1)*pw, height:Math.abs(ann.y2-ann.y1)*ph, color:col, opacity:0.35}); break;
+    case 'ink':
+      if(ann.points?.length>1){
+        const sw=ann.strokeWidth||2;
+        for(let i=1;i<ann.points.length;i++)
+          page.drawLine({start:{x:ann.points[i-1].x*pw,y:ph-ann.points[i-1].y*ph},end:{x:ann.points[i].x*pw,y:ph-ann.points[i].y*ph},thickness:sw,color:col});
+      } break;
+    case 'rect':{
+      const fc=ann.fillColor?hexToRgb(ann.fillColor):null;
+      page.drawRectangle({x:ann.x1*pw,y:ph-ann.y2*ph,width:(ann.x2-ann.x1)*pw,height:Math.abs(ann.y2-ann.y1)*ph,
+        borderColor:col,borderWidth:ann.strokeWidth||2,
+        ...(fc?{color:rgb(fc.r,fc.g,fc.b)}:{color:rgb(0,0,0),opacity:0})}); break;}
+    case 'oval':{
+      const fc=ann.fillColor?hexToRgb(ann.fillColor):null;
+      page.drawEllipse({x:(ann.x1+ann.x2)/2*pw,y:ph-(ann.y1+ann.y2)/2*ph,
+        xScale:Math.abs(ann.x2-ann.x1)/2*pw,yScale:Math.abs(ann.y2-ann.y1)/2*ph,
+        borderColor:col,borderWidth:ann.strokeWidth||2,
+        ...(fc?{color:rgb(fc.r,fc.g,fc.b)}:{color:rgb(0,0,0),opacity:0})}); break;}
+    case 'line':
+      page.drawLine({start:{x:ann.x1*pw,y:ph-ann.y1*ph},end:{x:ann.x2*pw,y:ph-ann.y2*ph},thickness:ann.strokeWidth||2,color:col}); break;
+    case 'arrow':{
+      const sx=ann.x1*pw,sy=ph-ann.y1*ph,ex=ann.x2*pw,ey=ph-ann.y2*ph;
+      page.drawLine({start:{x:sx,y:sy},end:{x:ex,y:ey},thickness:ann.strokeWidth||2,color:col});
+      const angle=Math.atan2(ey-sy,ex-sx);
+      const wing=25*Math.PI/180;
+      const len=Math.max(8,(ann.strokeWidth||2)*5);
+      page.drawLine({start:{x:ex,y:ey},end:{x:ex+len*Math.cos(angle+Math.PI+wing),y:ey+len*Math.sin(angle+Math.PI+wing)},thickness:ann.strokeWidth||2,color:col});
+      page.drawLine({start:{x:ex,y:ey},end:{x:ex+len*Math.cos(angle+Math.PI-wing),y:ey+len*Math.sin(angle+Math.PI-wing)},thickness:ann.strokeWidth||2,color:col});
+      break;}
+    case 'image':
+    case 'signature': {
+      if(!ann.dataUrl) return;
+      const bytes=dataUrlToBytes(ann.dataUrl);
+      const isJpeg=ann.dataUrl.startsWith('data:image/jpeg')||ann.dataUrl.startsWith('data:image/jpg');
+      const img=isJpeg?await doc.embedJpg(bytes):await doc.embedPng(bytes);
+      page.drawImage(img,{x:ann.x*pw, y:ph-ann.y*ph-(ann.h||0.2)*ph, width:(ann.w||0.3)*pw, height:(ann.h||0.2)*ph}); break;
+    }
+  }
+}
+
+function download(bytes, name, mime='application/pdf'){
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime}));
+  const a=Object.assign(document.createElement('a'),{href:url,download:name});
+  a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+// selección de herramienta
+function setTool(t){
+  tool=t;
+  qq('.btn[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));
+  updateCursor();
+  updateToolOptions();
+  updateTextPanel();
+  updateFloatBar();
+}
+
+function updateCursor(){
+  const ac=$('annotCanvas');
+  if(!ac) return;
+  const cursors={select:'default',text:'text',ink:'crosshair',highlight:'crosshair',
+    rect:'crosshair',oval:'crosshair',line:'crosshair',arrow:'crosshair',image:'copy',signature:'copy',eraser:'not-allowed'};
+  ac.style.cursor=cursors[tool]||'crosshair';
+  ac.style.pointerEvents=(tool==='select'||tool==='eraser')?'none':'auto';
+  ac.style.zIndex=(tool==='eraser')?'5':'';
+  const so=$('selOverlay');
+  if(so) so.style.display=(tool==='select')?'block':'none';
+  $('pageWrap').querySelectorAll('.ann-text,.ann-img').forEach(el=>{
+    el.style.zIndex=(tool==='eraser')?0:1;
+  });
+}
+
+function updateToolOptions(){
+  const drawing=['ink','highlight','rect','oval','line','arrow'];
+  const showColor=drawing.includes(tool);
+  const showStroke=drawing.includes(tool);
+  const showFill=(tool==='rect'||tool==='oval');
+  $('optColor').style.display=showColor?'flex':'none';
+  $('optStroke').style.display=showStroke?'flex':'none';
+  $('optFill').style.display=showFill?'flex':'none';
+  $('optFont').style.display='none';
+}
+
+// zoom
+async function applyZoom(){
+  $('zoomVal').textContent=Math.round(zoom*100)+'%';
+  $('stZoom').textContent=Math.round(zoom*100)+'%';
+  if(!currentPageId) return;
+  await renderPdfPage();
+  setupAnnotCanvas();
+  redrawAnnotCanvas();
+  renderOverlays();
+}
+
+// estado de la UI
+function updateUI(){
+  const has=pages.length>0;
+  $('btnDownload').disabled=!has;
+  $('btnSplit').disabled=!has;
+  $('btnCompress').disabled=!has;
+  $('btnWatermark').disabled=!has;
+  $('btnPageNum').disabled=!has;
+  $('btnExportPng').disabled=!has;
+  updateHistBtns();
+}
+
+function formatSize(bytes){
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1048576) return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1048576).toFixed(2)+' MB';
+}
+
+function updateStatus(){
+  const pc=currentAnns().length;
+  $('stPages').textContent=`${pages.length} página${pages.length!==1?'s':''}`;
+  $('stAnn').textContent=`${pc} anotación${pc!==1?'es':''}`;
+  $('stZoom').textContent=Math.round(zoom*100)+'%';
+  const total=[...sources.values()].reduce((a,s)=>a+s.size,0);
+  $('stSize').textContent=total>0?formatSize(total)+' total':'';
+}
+
+// comprimir PDF
+async function compressPdf(quality=0.72){
+  if(!pages.length) return;
+  showLoad('Comprimiendo página 1 / '+pages.length+'…');
+  try{
+    const out = await PDFDocument.create();
+    for(let i=0;i<pages.length;i++){
+      showLoad(`Comprimiendo página ${i+1} / ${pages.length}…`);
+      const page=pages[i];
+      const src=sources.get(page.sourceId);
+      if(!src) continue;
+      const pdfPage=await src.pdfjsDoc.getPage(page.pageIndex+1);
+      const scale=1.5;
+      const vp=pdfPage.getViewport({scale,rotation:page.rotation||0});
+      const canvas=document.createElement('canvas');
+      canvas.width=vp.width; canvas.height=vp.height;
+      const ctx=canvas.getContext('2d');
+      await pdfPage.render({canvasContext:ctx,viewport:vp}).promise;
+      drawAllAnnsFor(ctx,page.id,vp.width,vp.height,1);
+      const dataUrl=canvas.toDataURL('image/jpeg',quality);
+      const b64=dataUrl.split(',')[1];
+      const imgBytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+      const img=await out.embedJpg(imgBytes);
+      const pw=vp.width/scale, ph=vp.height/scale;
+      const outPage=out.addPage([pw,ph]);
+      outPage.drawImage(img,{x:0,y:0,width:pw,height:ph});
+    }
+    const bytes=await out.save();
+    const orig=[...sources.values()].reduce((a,s)=>a+s.size,0);
+    const ratio=Math.round((1-bytes.length/orig)*100);
+    download(bytes,'comprimido.pdf');
+    toast(`✓ PDF comprimido · ${ratio}% menos tamaño`,'ok');
+  }catch(e){toast('Error: '+e.message,'err');}
+  finally{hideLoad();}
+}
+
+// eventos
+$('btnOpen').addEventListener('click',()=>$('fileInput').click());
+$('btnAddMore').addEventListener('click',()=>$('fileInput').click());
+$('btnMerge').addEventListener('click',()=>{
+  const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf';inp.multiple=true;
+  inp.onchange=e=>handleFiles(e.target.files);inp.click();
+});
+$('btnSplit').addEventListener('click',async()=>{
+  if(!pages.length) return;
+  showLoad('Dividiendo PDF en páginas individuales…');
+  try{
+    for(const page of pages) await exportPdf([page],`pagina-${pages.indexOf(page)+1}.pdf`);
+    toast(`✓ ${pages.length} PDF${pages.length>1?'s':''} descargados`,'ok');
+  }catch(e){toast('Error: '+e.message,'err');}
+  finally{hideLoad();}
+});
+$('btnDownload').addEventListener('click',()=>{
+  if(!pages.length) return;
+  const src=[...sources.values()][0];
+  const base=src?.name?.replace(/\.pdf$/i,'')||'documento';
+  $('dlName').value=base;
+  $('modalDownload').classList.remove('hidden');
+  setTimeout(()=>{$('dlName').focus();$('dlName').select();},80);
+});
+$('btnDlCancel').addEventListener('click',()=>$('modalDownload').classList.add('hidden'));
+$('modalDownload').addEventListener('click',e=>{if(e.target===$('modalDownload'))$('modalDownload').classList.add('hidden');});
+async function doDownload(){
+  let name=$('dlName').value.trim()||'documento';
+  if(!name.toLowerCase().endsWith('.pdf')) name+='.pdf';
+  $('modalDownload').classList.add('hidden');
+  showLoad('Generando PDF final…');
+  try{ await exportPdf(pages,name); toast('✓ PDF descargado: '+name,'ok'); }
+  catch(e){ toast('Error: '+e.message,'err'); }
+  finally{ hideLoad(); }
+}
+$('btnDlConfirm').addEventListener('click',doDownload);
+$('dlName').addEventListener('keydown',e=>{if(e.key==='Enter')doDownload();if(e.key==='Escape')$('modalDownload').classList.add('hidden');});
+$('compQual').addEventListener('input',()=>{ $('compQualVal').textContent=$('compQual').value; });
+$('btnCompCancel').addEventListener('click',()=>$('modalCompress').classList.add('hidden'));
+$('modalCompress').addEventListener('click',e=>{if(e.target===$('modalCompress'))$('modalCompress').classList.add('hidden');});
+$('btnCompStart').addEventListener('click',()=>{
+  const q=parseInt($('compQual').value)/100;
+  $('modalCompress').classList.add('hidden');
+  compressPdf(q);
+});
+$('btnCompress').addEventListener('click',()=>{ if(!pages.length) return; $('modalCompress').classList.remove('hidden'); });
+
+// Marca de agua
+$('btnWatermark').addEventListener('click',()=>{
+  if(watermarkCfg){
+    $('wmText').value=watermarkCfg.text;
+    $('wmSize').value=watermarkCfg.size;
+    $('wmAngle').value=watermarkCfg.angle;
+    $('wmOpacity').value=Math.round(watermarkCfg.opacity*100);
+    $('wmColor').value=watermarkCfg.color;
+  }
+  $('modalWatermark').classList.remove('hidden');
+});
+$('btnWmCancel').addEventListener('click',()=>$('modalWatermark').classList.add('hidden'));
+$('modalWatermark').addEventListener('click',e=>{if(e.target===$('modalWatermark'))$('modalWatermark').classList.add('hidden');});
+$('btnWmClear').addEventListener('click',()=>{ watermarkCfg=null; $('modalWatermark').classList.add('hidden'); toast('Marca de agua eliminada','hi'); });
+$('btnWmApply').addEventListener('click',()=>{
+  const text=$('wmText').value.trim();
+  if(!text){toast('Escribe un texto para la marca','err');return;}
+  watermarkCfg={text,size:parseInt($('wmSize').value)||48,angle:parseInt($('wmAngle').value)||45,
+    opacity:Math.max(0.01,Math.min(1,(parseInt($('wmOpacity').value)||40)/100)),color:$('wmColor').value||'#6b7280'};
+  $('modalWatermark').classList.add('hidden');
+  toast('Marca de agua configurada — se aplicará al exportar','ok');
+});
+
+// Numeración de páginas
+$('btnPageNum').addEventListener('click',()=>{
+  if(pageNumCfg){
+    $('pnPos').value=pageNumCfg.position;
+    $('pnSize').value=pageNumCfg.size;
+    $('pnStart').value=pageNumCfg.start;
+    $('pnColor').value=pageNumCfg.color;
+  }
+  $('modalPageNum').classList.remove('hidden');
+});
+$('btnPnCancel').addEventListener('click',()=>$('modalPageNum').classList.add('hidden'));
+$('modalPageNum').addEventListener('click',e=>{if(e.target===$('modalPageNum'))$('modalPageNum').classList.add('hidden');});
+$('btnPnClear').addEventListener('click',()=>{ pageNumCfg=null; $('modalPageNum').classList.add('hidden'); toast('Numeración eliminada','hi'); });
+$('btnPnApply').addEventListener('click',()=>{
+  pageNumCfg={position:$('pnPos').value,size:parseInt($('pnSize').value)||11,
+    start:parseInt($('pnStart').value)||1,color:$('pnColor').value||'#374151'};
+  $('modalPageNum').classList.add('hidden');
+  toast('Numeración configurada — se aplicará al exportar','ok');
+});
+
+// Exportar página como PNG
+$('btnExportPng').addEventListener('click',async()=>{
+  if(!currentPageId) return;
+  const page=pages.find(p=>p.id===currentPageId);
+  if(!page) return;
+  const src=sources.get(page.sourceId);
+  if(!src) return;
+  showLoad('Exportando PNG…');
+  try{
+    const pdfPage=await src.pdfjsDoc.getPage(page.pageIndex+1);
+    const dpr=2;
+    const vp=pdfPage.getViewport({scale:dpr,rotation:page.rotation||0});
+    const canvas=document.createElement('canvas');
+    canvas.width=vp.width; canvas.height=vp.height;
+    const ctx=canvas.getContext('2d');
+    await pdfPage.render({canvasContext:ctx,viewport:vp}).promise;
+    drawAllAnnsFor(ctx,currentPageId,vp.width,vp.height,dpr);
+    canvas.toBlob(blob=>{
+      const url=URL.createObjectURL(blob);
+      const a=Object.assign(document.createElement('a'),{href:url,download:`pagina-${pages.indexOf(page)+1}.png`});
+      a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+      toast('PNG exportado','ok');
+    },'image/png');
+  }catch(e){toast('Error: '+e.message,'err');}
+  finally{hideLoad();}
+});
+$('btnUndo').addEventListener('click',doUndo);
+$('btnRedo').addEventListener('click',doRedo);
+$('btnClearPage').addEventListener('click',()=>{
+  if(!currentPageId) return;
+  if(!confirm('¿Borrar todas las anotaciones de esta página?')) return;
+  pushHist(currentPageId);
+  setAnns(currentPageId,[]);
+  renderOverlays(); redrawAnnotCanvas(); refreshSidebar(); updateStatus();
+});
+$('btnZoomIn').addEventListener('click',()=>{ zoom=Math.min(zoom+0.25,4); applyZoom(); });
+$('btnZoomOut').addEventListener('click',()=>{ zoom=Math.max(zoom-0.25,0.25); applyZoom(); });
+$('btnZoomReset').addEventListener('click',()=>{ zoom=1; applyZoom(); });
+
+qq('.btn[data-tool]').forEach(btn=>btn.addEventListener('click',()=>setTool(btn.dataset.tool)));
+
+// zona de carga
+$('dropzone').addEventListener('click',()=>$('fileInput').click());
+$('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').classList.add('drag');});
+$('dropzone').addEventListener('dragleave',()=>$('dropzone').classList.remove('drag'));
+$('dropzone').addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();$('dropzone').classList.remove('drag');handleFiles(e.dataTransfer.files);});
+
+// soltar en ventana
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();handleFiles(e.dataTransfer.files);});
+
+// selector de archivo
+$('fileInput').addEventListener('change',e=>{handleFiles(e.target.files);e.target.value='';});
+
+// teclado
+document.addEventListener('keydown',e=>{
+  const mod=e.ctrlKey||e.metaKey;
+  const inInput=e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT';
+  if(mod&&e.key==='o'){e.preventDefault();$('fileInput').click();}
+  if(mod&&e.key==='s'){e.preventDefault();$('btnDownload').click();}
+  if(!inInput){
+    if(mod&&e.key==='z'&&!e.shiftKey){e.preventDefault();doUndo();}
+    if(mod&&(e.key==='y'||(e.key==='z'&&e.shiftKey))){e.preventDefault();doRedo();}
+    if(mod&&e.key==='c'){e.preventDefault();copySelected();}
+    if(mod&&e.key==='x'){e.preventDefault();cutSelected();}
+    if(mod&&e.key==='v'){e.preventDefault();pasteClipboard();}
+    if(mod&&e.key==='d'){e.preventDefault();duplicateSelected();}
+    if(mod&&e.key==='a'){e.preventDefault();if(currentPageId){selectedIds.clear();for(const a of currentAnns())selectedIds.add(a.id);updateSelectionVisual();updateFloatBar();}}
+    if(!mod){
+      if(e.key==='v'||e.key==='V') setTool('select');
+      if(e.key==='t'||e.key==='T') setTool('text');
+      if(e.key==='p'||e.key==='P') setTool('ink');
+      if(e.key==='h'||e.key==='H') setTool('highlight');
+      if(e.key==='e'||e.key==='E') setTool('eraser');
+      if(e.key==='a'||e.key==='A') setTool('arrow');
+      if(e.key==='+'){zoom=Math.min(zoom+0.25,4);applyZoom();}
+      if(e.key==='-'){zoom=Math.max(zoom-0.25,0.25);applyZoom();}
+      if((e.key==='Delete'||e.key==='Backspace')&&selectedIds.size){e.preventDefault();deleteSelected();}
+      if(e.key==='Escape'&&selectedIds.size){e.preventDefault();clearSelection();}
+    }
+    if(selectedIds.size){
+      const step=e.shiftKey?10:1;
+      if(e.key==='ArrowLeft'){e.preventDefault();moveSelectedKeys(-step,0);}
+      if(e.key==='ArrowRight'){e.preventDefault();moveSelectedKeys(step,0);}
+      if(e.key==='ArrowUp'){e.preventDefault();moveSelectedKeys(0,-step);}
+      if(e.key==='ArrowDown'){e.preventDefault();moveSelectedKeys(0,step);}
+    }
+  }
+});
+
+// sistema de selección
+let _selDrag=false, _selBox=false, _selBoxStart=null, _selDragStart=null;
+let _selSnap=new Map();
+
+function selCW(){return parseInt($('pdfCanvas').style.width)||500;}
+function selCH(){return parseInt($('pdfCanvas').style.height)||700;}
+
+function annBoundsEl(id){
+  const el=$('pageWrap').querySelector(`[data-ann="${id}"]`);
+  if(!el) return null;
+  const er=el.getBoundingClientRect(), pr=$('pageWrap').getBoundingClientRect();
+  return {x:er.left-pr.left, y:er.top-pr.top, w:er.width, h:er.height};
+}
+
+function annBounds(ann, cw, ch){
+  switch(ann.type){
+    case 'text':{
+      const b=annBoundsEl(ann.id);
+      if(b) return b;
+      const w=ann.width||160, h=(ann.fontSize||16)*2;
+      return {x:ann.x*cw-w/2, y:ann.y*ch-h/2, w, h};
+    }
+    case 'image': case 'signature':
+      return {x:ann.x*cw, y:ann.y*ch, w:ann.w*cw, h:ann.h*ch};
+    case 'highlight': case 'rect': case 'oval':
+      return {x:ann.x1*cw, y:ann.y1*ch, w:(ann.x2-ann.x1)*cw, h:(ann.y2-ann.y1)*ch};
+    case 'arrow':
+    case 'line':
+      return {x:Math.min(ann.x1,ann.x2)*cw-4, y:Math.min(ann.y1,ann.y2)*ch-4,
+              w:Math.abs(ann.x2-ann.x1)*cw+8, h:Math.abs(ann.y2-ann.y1)*ch+8};
+    case 'ink':{
+      if(!ann.points?.length) return {x:0,y:0,w:0,h:0};
+      const xs=ann.points.map(p=>p.x*cw), ys=ann.points.map(p=>p.y*ch);
+      const x1=Math.min(...xs), y1=Math.min(...ys);
+      return {x:x1-4, y:y1-4, w:Math.max(...xs)-x1+8, h:Math.max(...ys)-y1+8};
+    }
+    default: return {x:0,y:0,w:0,h:0};
+  }
+}
+
+function annContains(ann, px, py, cw, ch){
+  const b=annBounds(ann,cw,ch), pad=8;
+  return px>=b.x-pad && px<=b.x+b.w+pad && py>=b.y-pad && py<=b.y+b.h+pad;
+}
+
+function annCenter(ann, cw, ch){
+  const b=annBounds(ann,cw,ch);
+  return {x:b.x+b.w/2, y:b.y+b.h/2};
+}
+
+function annOverlaps(ann, rx1, ry1, rx2, ry2, cw, ch){
+  const b=annBounds(ann,cw,ch);
+  return !(b.x+b.w<rx1||b.x>rx2||b.y+b.h<ry1||b.y>ry2);
+}
+
+function drawSelectionHighlights(ctx, w, h, dpr){
+  if(!selectedIds.size) return;
+  const cw=w/dpr, ch=h/dpr;
+  ctx.save();
+  ctx.strokeStyle='#7c3aed';
+  ctx.lineWidth=2;
+  ctx.setLineDash([5,3]);
+  for(const ann of currentAnns()){
+    if(!selectedIds.has(ann.id)) continue;
+    if(ann.type==='text'||ann.type==='image'||ann.type==='signature') continue;
+    const b=annBounds(ann,cw,ch), pad=6;
+    ctx.strokeRect((b.x-pad)*dpr,(b.y-pad)*dpr,(b.w+pad*2)*dpr,(b.h+pad*2)*dpr);
+  }
+  ctx.restore();
+}
+
+function updateSelectionVisual(){
+  $('pageWrap').querySelectorAll('.ann-text,.ann-img').forEach(el=>{
+    el.classList.toggle('ann-sel', selectedIds.has(el.dataset.ann));
+  });
+  redrawAnnotCanvas();
+}
+
+function updateFloatBar(){
+  const fb=$('floatBar');
+  if(!selectedIds.size||!currentPageId||tool!=='select'){fb.style.display='none';return;}
+  let minY=Infinity, sumX=0, n=0;
+  const pr=$('pageWrap').getBoundingClientRect();
+  const cw=selCW(), ch=selCH();
+  for(const id of selectedIds){
+    const b=annBoundsEl(id);
+    if(b){minY=Math.min(minY,pr.top+b.y);sumX+=pr.left+b.x+b.w/2;n++;}
+    else{
+      const ann=currentAnns().find(a=>a.id===id);
+      if(ann){const c=annCenter(ann,cw,ch);minY=Math.min(minY,pr.top+c.y-20);sumX+=pr.left+c.x;n++;}
+    }
+  }
+  if(!n){fb.style.display='none';return;}
+  const cx=sumX/n;
+  fb.style.display='flex';
+  requestAnimationFrame(()=>{
+    const fw=fb.offsetWidth||260;
+    let left=cx-fw/2, top=minY-52;
+    if(top<56) top=minY+36;
+    left=Math.max(8,Math.min(window.innerWidth-fw-8,left));
+    fb.style.left=left+'px'; fb.style.top=top+'px';
+  });
+  const hasText=[...selectedIds].some(id=>currentAnns().find(a=>a.id===id&&a.type==='text'));
+  $('fbFontWrap').style.display=hasText?'inline-flex':'none';
+  const first=currentAnns().find(a=>selectedIds.has(a.id));
+  if(first?.color) $('fbColorPick').value=first.color;
+  $('fbCount').textContent=selectedIds.size>1?`${selectedIds.size}`:' ';
+}
+
+function clearSelection(){
+  selectedIds.clear();
+  updateSelectionVisual();
+  updateFloatBar();
+}
+
+function applySnapDelta(ann, snap, ddx, ddy, cw, ch){
+  switch(ann.type){
+    case 'text':{
+      ann.x=Math.max(0,Math.min(1,snap.x+ddx));
+      ann.y=Math.max(0,Math.min(1,snap.y+ddy));
+      const el=$('pageWrap').querySelector(`[data-ann="${ann.id}"]`);
+      if(el){el.style.left=(ann.x*cw)+'px';el.style.top=(ann.y*ch)+'px';} break;}
+    case 'image': case 'signature':{
+      ann.x=Math.max(0,Math.min(0.95,snap.x+ddx));
+      ann.y=Math.max(0,Math.min(0.95,snap.y+ddy));
+      const el=$('pageWrap').querySelector(`[data-ann="${ann.id}"]`);
+      if(el){el.style.left=(ann.x*cw)+'px';el.style.top=(ann.y*ch)+'px';} break;}
+    case 'highlight': case 'rect': case 'oval':
+      ann.x1=snap.x1+ddx;ann.y1=snap.y1+ddy;ann.x2=snap.x2+ddx;ann.y2=snap.y2+ddy; break;
+    case 'arrow':
+    case 'line':
+      ann.x1=snap.x1+ddx;ann.y1=snap.y1+ddy;ann.x2=snap.x2+ddx;ann.y2=snap.y2+ddy; break;
+    case 'ink':
+      if(snap.points) ann.points=snap.points.map(p=>({x:p.x+ddx,y:p.y+ddy})); break;
+  }
+}
+
+function moveAnn(ann, ndx, ndy, cw, ch){
+  applySnapDelta(ann, {...ann, points:ann.points?[...ann.points]:undefined}, ndx, ndy, cw, ch);
+}
+
+function moveSelectedKeys(dx, dy){
+  if(!selectedIds.size||!currentPageId) return;
+  const cw=selCW(), ch=selCH();
+  const ndx=dx/cw, ndy=dy/ch;
+  for(const ann of currentAnns()){
+    if(!selectedIds.has(ann.id)) continue;
+    const snap=JSON.parse(JSON.stringify(ann));
+    applySnapDelta(ann, snap, ndx, ndy, cw, ch);
+  }
+  redrawAnnotCanvas(); updateSelectionVisual(); updateFloatBar();
+}
+
+/* eventos del overlay de selección */
+function selPxy(e){
+  const r=$('pageWrap').getBoundingClientRect();
+  const src=e.touches?e.touches[0]:e;
+  return {px:src.clientX-r.left, py:src.clientY-r.top};
+}
+
+function selDown(e){
+  if(!currentPageId) return;
+  const {px,py}=selPxy(e);
+  const cw=selCW(), ch=selCH();
+  const anns=currentAnns();
+  let hit=null;
+  for(let i=anns.length-1;i>=0;i--){
+    if(annContains(anns[i],px,py,cw,ch)){hit=anns[i];break;}
+  }
+  if(hit){
+    if(e.shiftKey){
+      if(selectedIds.has(hit.id)) selectedIds.delete(hit.id);
+      else selectedIds.add(hit.id);
+    } else {
+      if(!selectedIds.has(hit.id)){selectedIds.clear();selectedIds.add(hit.id);}
+    }
+    _selDrag=true; _selDragStart={px,py};
+    _selSnap.clear();
+    for(const id of selectedIds){
+      const a=anns.find(x=>x.id===id);
+      if(a) _selSnap.set(id, JSON.parse(JSON.stringify(a)));
+    }
+    e.preventDefault();
+  } else {
+    if(!e.shiftKey) selectedIds.clear();
+    _selBox=true; _selBoxStart={px,py};
+    e.preventDefault();
+  }
+  updateSelectionVisual(); updateFloatBar();
+}
+
+function selMove(e){
+  const {px,py}=selPxy(e);
+  const cw=selCW(), ch=selCH();
+  if(_selDrag&&_selDragStart){
+    const ddx=(px-_selDragStart.px)/cw, ddy=(py-_selDragStart.py)/ch;
+    for(const [id,snap] of _selSnap){
+      const ann=currentAnns().find(a=>a.id===id);
+      if(ann) applySnapDelta(ann,snap,ddx,ddy,cw,ch);
+    }
+    redrawAnnotCanvas(); updateSelectionVisual(); updateFloatBar();
+  }
+  if(_selBox&&_selBoxStart){
+    const x1=Math.min(_selBoxStart.px,px), y1=Math.min(_selBoxStart.py,py);
+    const x2=Math.max(_selBoxStart.px,px), y2=Math.max(_selBoxStart.py,py);
+    const sr=$('selRect');
+    sr.style.cssText=`display:block;left:${x1}px;top:${y1}px;width:${x2-x1}px;height:${y2-y1}px`;
+  }
+}
+
+function selUp(e){
+  if(_selDrag){_selDrag=false;_selSnap.clear();_selDragStart=null;}
+  if(_selBox&&_selBoxStart&&e){
+    const {px,py}=selPxy(e);
+    const cw=selCW(), ch=selCH();
+    const rx1=Math.min(_selBoxStart.px,px), ry1=Math.min(_selBoxStart.py,py);
+    const rx2=Math.max(_selBoxStart.px,px), ry2=Math.max(_selBoxStart.py,py);
+    if(rx2-rx1>5||ry2-ry1>5){
+      for(const ann of currentAnns()){
+        if(annOverlaps(ann,rx1,ry1,rx2,ry2,cw,ch)) selectedIds.add(ann.id);
+      }
+    }
+    _selBox=false; _selBoxStart=null;
+    $('selRect').style.display='none';
+  }
+  redrawAnnotCanvas(); updateSelectionVisual(); updateFloatBar();
+}
+
+function selDblClick(e){
+  if(!currentPageId) return;
+  const {px,py}=selPxy(e);
+  const cw=selCW(), ch=selCH();
+  for(let i=currentAnns().length-1;i>=0;i--){
+    const ann=currentAnns()[i];
+    if(ann.type==='text'&&annContains(ann,px,py,cw,ch)){
+      const so=$('selOverlay');
+      so.style.pointerEvents='none';
+      const ta=$('pageWrap').querySelector(`[data-ann="${ann.id}"] textarea`);
+      if(ta){ta.focus();ta.addEventListener('blur',()=>{so.style.pointerEvents='';},{once:true});}
+      return;
+    }
+  }
+}
+
+const _so=$('selOverlay');
+_so.addEventListener('mousedown',selDown);
+_so.addEventListener('mousemove',selMove);
+_so.addEventListener('mouseup',selUp);
+_so.addEventListener('mouseleave',e=>{if(_selDrag||_selBox)selUp(e);});
+_so.addEventListener('dblclick',selDblClick);
+_so.addEventListener('touchstart',e=>{e.preventDefault();selDown(e);},{passive:false});
+_so.addEventListener('touchmove',e=>{e.preventDefault();selMove(e);},{passive:false});
+_so.addEventListener('touchend',e=>{e.preventDefault();selUp(e);},{passive:false});
+
+/* copiar, pegar, duplicar, eliminar, reordenar */
+function copySelected(){
+  if(!selectedIds.size) return;
+  clipboard=[];
+  for(const id of selectedIds){
+    const a=currentAnns().find(x=>x.id===id);
+    if(a) clipboard.push(JSON.parse(JSON.stringify(a)));
+  }
+  toast(`${clipboard.length} copiado${clipboard.length>1?'s':''}`, 'hi');
+}
+
+function cutSelected(){copySelected();deleteSelected();}
+
+function pasteClipboard(){
+  if(!clipboard.length||!currentPageId) return;
+  pushHist(currentPageId);
+  selectedIds.clear();
+  const off=0.025;
+  for(const orig of clipboard){
+    const ann=JSON.parse(JSON.stringify(orig));
+    ann.id=uid();
+    if(ann.type==='text'||ann.type==='image'||ann.type==='signature'){
+      ann.x=Math.min(0.9,(ann.x||0)+off); ann.y=Math.min(0.9,(ann.y||0)+off);
+    }
+    if('x1' in ann){ann.x1+=off;ann.y1+=off;ann.x2+=off;ann.y2+=off;}
+    if(ann.type==='ink'&&ann.points) ann.points=ann.points.map(p=>({x:p.x+off,y:p.y+off}));
+    getAnns(currentPageId).push(ann);
+    selectedIds.add(ann.id);
+  }
+  renderOverlays(); redrawAnnotCanvas();
+  updateSelectionVisual(); updateFloatBar(); refreshSidebar(); updateStatus();
+  toast('Pegado','hi');
+}
+
+function duplicateSelected(){
+  if(!selectedIds.size) return;
+  const prev=[...selectedIds];
+  copySelected();
+  pasteClipboard();
+}
+
+function deleteSelected(){
+  if(!selectedIds.size||!currentPageId) return;
+  pushHist(currentPageId);
+  const toDelete=new Set(selectedIds);
+  toDelete.forEach(id=>{const el=$('pageWrap').querySelector(`[data-ann="${id}"]`);if(el)el.remove();});
+  setAnns(currentPageId,getAnns(currentPageId).filter(a=>!toDelete.has(a.id)));
+  selectedIds.clear();
+  redrawAnnotCanvas(); updateSelectionVisual(); updateFloatBar(); refreshSidebar(); updateStatus();
+}
+
+function bringToFront(){
+  if(!selectedIds.size||!currentPageId) return;
+  const list=getAnns(currentPageId);
+  setAnns(currentPageId,[...list.filter(a=>!selectedIds.has(a.id)),...list.filter(a=>selectedIds.has(a.id))]);
+  renderOverlays(); redrawAnnotCanvas(); updateSelectionVisual();
+}
+
+function sendToBack(){
+  if(!selectedIds.size||!currentPageId) return;
+  const list=getAnns(currentPageId);
+  setAnns(currentPageId,[...list.filter(a=>selectedIds.has(a.id)),...list.filter(a=>!selectedIds.has(a.id))]);
+  renderOverlays(); redrawAnnotCanvas(); updateSelectionVisual();
+}
+
+/* botones de la barra flotante */
+$('fbCopy').addEventListener('click',()=>copySelected());
+$('fbCut').addEventListener('click',()=>cutSelected());
+$('fbDup').addEventListener('click',()=>duplicateSelected());
+$('fbDelete').addEventListener('click',()=>deleteSelected());
+$('fbFront').addEventListener('click',()=>bringToFront());
+$('fbBack').addEventListener('click',()=>sendToBack());
+$('fbEdit').addEventListener('click',()=>{
+  const id=[...selectedIds][0]; if(!id) return;
+  const ann=currentAnns().find(a=>a.id===id);
+  if(ann?.type==='text'){
+    const so=$('selOverlay'); so.style.pointerEvents='none';
+    const ta=$('pageWrap').querySelector(`[data-ann="${id}"] textarea`);
+    if(ta){ta.focus();ta.addEventListener('blur',()=>{so.style.pointerEvents='';},{once:true});}
+  }
+});
+$('fbColorPick').addEventListener('input',()=>{
+  const c=$('fbColorPick').value;
+  for(const id of selectedIds){
+    const ann=currentAnns().find(a=>a.id===id);
+    if(!ann||ann.color===undefined) continue;
+    ann.color=c;
+    if(ann.type==='text'){
+      const ta=$('pageWrap').querySelector(`[data-ann="${id}"] textarea`);
+      if(ta) ta.style.color=c;
+    }
+  }
+  redrawAnnotCanvas();
+});
+
+// panel de texto
+function updateQColors(color){
+  qq('.qcolor').forEach(btn=>btn.classList.toggle('sel', btn.dataset.qc===color));
+}
+function updateTextPanel(){
+  const show = tool==='text' || focusedTextAnn!==null;
+  $('textPanel').classList.toggle('hidden', !show);
+}
+function getAnnTA(annId){
+  return $('pageWrap').querySelector(`[data-ann="${annId}"] textarea`);
+}
+function applyTextColor(c){
+  $('tpColor').value=c; $('toolColor').value=c;
+  updateQColors(c);
+  if(focusedTextAnn){
+    focusedTextAnn.color=c;
+    const ta=getAnnTA(focusedTextAnn.id);
+    if(ta) ta.style.color=c;
+  }
+}
+
+$('tpFont').addEventListener('change',()=>{
+  const v=$('tpFont').value;
+  $('toolFontFamily').value=v;
+  if(focusedTextAnn){
+    focusedTextAnn.fontFamily=v;
+    const ta=getAnnTA(focusedTextAnn.id);
+    if(ta) ta.style.fontFamily=fontCSS[v]||v;
+  }
+});
+$('tpSize').addEventListener('input',()=>{
+  const v=Math.max(6,Math.min(96,parseInt($('tpSize').value)||16));
+  $('toolFontSize').value=v;
+  if(focusedTextAnn){
+    focusedTextAnn.fontSize=v;
+    const ta=getAnnTA(focusedTextAnn.id);
+    if(ta){ta.style.fontSize=v+'px';ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
+  }
+});
+$('tpColor').addEventListener('input',()=>applyTextColor($('tpColor').value));
+qq('.qcolor').forEach(btn=>btn.addEventListener('click',()=>applyTextColor(btn.dataset.qc)));
+$('tpDelete').addEventListener('click',()=>{
+  if(!focusedTextAnn) return;
+  const id=focusedTextAnn.id;
+  focusedTextAnn=null; $('tpDelete').disabled=true;
+  deleteAnn(id); updateTextPanel();
+});
+// sincronizar controles de toolbar con el panel de texto
+$('toolColor').addEventListener('input',()=>{ if(focusedTextAnn) applyTextColor($('toolColor').value); });
+$('toolFontSize').addEventListener('input',()=>{
+  $('tpSize').value=$('toolFontSize').value;
+  if(focusedTextAnn){
+    const v=parseInt($('toolFontSize').value)||16;
+    focusedTextAnn.fontSize=v;
+    const ta=getAnnTA(focusedTextAnn.id);
+    if(ta){ta.style.fontSize=v+'px';ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';}
+  }
+});
+$('toolFontFamily').addEventListener('change',()=>{
+  const v=$('toolFontFamily').value;
+  $('tpFont').value=v;
+  if(focusedTextAnn){
+    focusedTextAnn.fontFamily=v;
+    const ta=getAnnTA(focusedTextAnn.id);
+    if(ta) ta.style.fontFamily=fontCSS[v]||v;
+  }
+});
+
+// cerrar modal al hacer clic fuera
+$('modalSig').addEventListener('click',e=>{ if(e.target===$('modalSig')) $('modalSig').classList.add('hidden'); });
+
+// inicializar
+updateToolOptions();
+updateTextPanel();
+updateQColors('#111111');
+updateUI();
+</script>
+</body>
+</html>
